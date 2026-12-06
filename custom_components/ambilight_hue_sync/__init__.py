@@ -88,6 +88,12 @@ from .entertainment import EntertainmentEngine, FrameMailbox, LightMapping
 from .ha_http import async_get_http_host, resolve_use_ha_http
 from .hue_api import HueAPIServer
 from .jointspace import PhilipsJointSpaceSource
+from .migration import (
+    LEGACY_ENTRY,
+    async_copy_legacy_stores,
+    async_legacy_entry,
+    async_move_legacy_registry,
+)
 from .user_store import UserStore
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.LIGHT, Platform.SENSOR]
@@ -179,6 +185,18 @@ type HueEntertainmentConfigEntry = ConfigEntry[HueEntertainmentData]
 
 async def async_setup_entry(hass: HomeAssistant, entry: HueEntertainmentConfigEntry) -> bool:
     """Set up Hue Entertainment Bridge from a config entry."""
+    legacy = None
+    if old_id := entry.data.get(LEGACY_ENTRY):
+        legacy = await async_legacy_entry(hass)
+        if (
+            not legacy
+            or legacy.entry_id != old_id
+            or legacy.data[CONF_BRIDGE_ID] != entry.data[CONF_BRIDGE_ID]
+        ):
+            raise ConfigEntryNotReady(
+                "Disable the original Ambilight Hue Sync 1.x entry before migration."
+            )
+        await async_copy_legacy_stores(hass, entry, old_id)
     backend_name = entry.options.get(
         CONF_OUTPUT_BACKEND, entry.data.get(CONF_OUTPUT_BACKEND, DEFAULT_OUTPUT_BACKEND)
     )
@@ -517,7 +535,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HueEntertainmentConfigEn
             len(user_store.users),
         )
 
-    async def _async_stop(event: Event) -> None:
+    async def _async_stop(event: Event | None = None) -> None:
         """Clean up on HA shutdown."""
         _cancel_watchdog()
         # Stop the servers first: HA's shutdown budget is short, and if the
@@ -558,7 +576,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: HueEntertainmentConfigEn
 
     entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop))
 
+    if legacy:
+        try:
+            async_move_legacy_registry(hass, legacy, entry)
+        except ValueError as err:
+            await _async_stop()
+            raise ConfigEntryNotReady(str(err)) from err
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if legacy:
+        hass.config_entries.async_update_entry(
+            entry, data={key: value for key, value in entry.data.items() if key != LEGACY_ENTRY}
+        )
 
     # Options (lights, bind IP) are resolved once above — reload to apply changes
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))

@@ -1514,3 +1514,58 @@ async def test_services_raise_when_no_bridge_is_loaded(hass: HomeAssistant) -> N
     assert hass.services.has_service(DOMAIN, "pause")  # registered for HA's lifetime
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(DOMAIN, "release", {}, blocking=True)
+
+
+async def test_domain_migration_keeps_entities_and_pairings(hass: HomeAssistant) -> None:
+    from homeassistant.config_entries import ConfigEntryDisabler
+    from homeassistant.helpers.storage import Store
+
+    from custom_components.ambilight_hue_sync.migration import DOCUMENTATION, LEGACY
+
+    proto = _entry()
+    old = MockConfigEntry(
+        domain=LEGACY,
+        unique_id=LEGACY,
+        title="Existing Bridge",
+        data=dict(proto.data),
+        options={CONF_BRIGHTNESS_MULTIPLIER: 0.8},
+        disabled_by=ConfigEntryDisabler.USER,
+    )
+    old.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=old.entry_id,
+        identifiers={(LEGACY, BRIDGE_ID)},
+        name="Existing Bridge",
+    )
+    expected = er.async_get(hass).async_get_or_create(
+        "sensor",
+        LEGACY,
+        f"{old.entry_id}_status",
+        suggested_object_id="keep_this_ambilight_status",
+        config_entry=old,
+        device_id=device.id,
+    )
+    await Store(hass, version=1, key=f"{LEGACY}.users").async_save(
+        {"synthetic-pairing": {"clientkey": "0123456789abcdef", "devicetype": "test"}}
+    )
+    with patch(
+        "custom_components.ambilight_hue_sync.migration.async_get_integration",
+        return_value=SimpleNamespace(manifest={"documentation": DOCUMENTATION, "version": "1.0.0"}),
+    ):
+        flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        assert flow["type"] is FlowResultType.FORM
+        result = await hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"migrate_from_v1": True}
+        )
+        await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    new = result["result"]
+    assert new.state is ConfigEntryState.LOADED
+    updated = er.async_get(hass).async_get(expected.entity_id)
+    assert updated.config_entry_id == new.entry_id
+    assert updated.platform == DOMAIN
+    assert updated.device_id == device.id
+    assert hass.states.get(expected.entity_id).state == "idle"
+    assert new.runtime_data.user_store.get_psk("synthetic-pairing") == "0123456789abcdef"
+    assert new.options[CONF_BRIGHTNESS_MULTIPLIER] == 0.8
+    assert old.disabled_by == ConfigEntryDisabler.USER

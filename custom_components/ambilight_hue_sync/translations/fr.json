@@ -56,6 +56,7 @@
         "title": "Sélectionner les lumières",
         "description": "Choisissez les lumières à inclure dans l'espace de divertissement.",
         "data": {
+          "migrate_from_v1": "Migrer la configuration Ambilight Hue Sync 1.x",
           "lights": "Lumières",
           "output_backend": "Output backend",
           "setup_hue": "Configurer le pont Philips Hue",
@@ -105,6 +106,7 @@
       "waiting_for_tv": "En attente de l'association de votre téléviseur…"
     },
     "abort": {
+      "migration_source_unavailable": "La configuration Ambilight Hue Sync 1.x doit exister et être désactivée.",
       "already_configured": "Ambilight Hue Sync est déjà configuré.",
       "port_in_use": "Le port 80 est déjà utilisé sur l'hôte Home Assistant, le pont ne peut pas démarrer. Voir le README pour les options de conflit de port, puis réessayer."
     },

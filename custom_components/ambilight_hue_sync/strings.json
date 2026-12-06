@@ -56,6 +56,7 @@
         "title": "Choose output",
         "description": "Choose Home Assistant lights or a physical Philips Hue Bridge. Home Assistant lights are used by default for existing installations.",
         "data": {
+          "migrate_from_v1": "Migrate existing Ambilight Hue Sync 1.x setup",
           "lights": "Lights",
           "output_backend": "Output backend",
           "setup_hue": "Set up Philips Hue Bridge",
@@ -101,6 +102,7 @@
       "waiting_for_tv": "Waiting for your TV to pair…"
     },
     "abort": {
+      "migration_source_unavailable": "The original Ambilight Hue Sync 1.x entry must exist and be disabled.",
       "already_configured": "Ambilight Hue Sync is already configured.",
       "port_in_use": "Port 80 is already in use on the Home Assistant host, so the bridge cannot start. See the README for port-conflict options, then try again."
     },

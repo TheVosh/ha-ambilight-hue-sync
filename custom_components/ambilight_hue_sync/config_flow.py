@@ -78,6 +78,7 @@ from .ha_http import async_get_http_host, resolve_use_ha_http
 from .ha_hue import async_known_hue_bridges
 from .hue_api import HueAPIServer
 from .jointspace import async_validate_jointspace
+from .migration import LEGACY_ENTRY, async_legacy_entry
 from .user_store import UserStore
 
 PAIRING_TIMEOUT = LINK_BUTTON_TIMEOUT
@@ -300,7 +301,18 @@ class HueEntertainmentConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # t
 
     async def async_step_user(self, user_input=None):
         """Choose the output destination before TV pairing."""
+        legacy = await async_legacy_entry(self.hass)
         if user_input is not None:
+            if user_input.get("migrate_from_v1"):
+                if legacy is None:
+                    return self.async_abort(reason="migration_source_unavailable")
+                await self.async_set_unique_id(DOMAIN)
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=legacy.title,
+                    data={**legacy.data, LEGACY_ENTRY: legacy.entry_id},
+                    options=dict(legacy.options),
+                )
             await self.async_set_unique_id(DOMAIN)
             self._abort_if_unique_id_configured()
             self._backend = user_input.get(CONF_OUTPUT_BACKEND, DEFAULT_OUTPUT_BACKEND)
@@ -318,6 +330,11 @@ class HueEntertainmentConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # t
             step_id="user",
             data_schema=vol.Schema(
                 {
+                    **(
+                        {vol.Optional("migrate_from_v1", default=False): BooleanSelector()}
+                        if legacy
+                        else {}
+                    ),
                     vol.Required(CONF_INPUT_MODE, default=DEFAULT_INPUT_MODE): SelectSelector(
                         SelectSelectorConfig(
                             options=[INPUT_LEGACY_HUESTREAM, INPUT_PHILIPS_JOINTSPACE],

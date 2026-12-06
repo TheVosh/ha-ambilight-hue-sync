@@ -191,8 +191,11 @@ channel mapping settings. Only remove the old entry/folder if it belongs to
 1. Disable the old **Ambilight Hue Sync** entry so it no longer claims the ports.
 2. Install 2.0+ through HACS, or copy `custom_components/ambilight_hue_sync/`
    to your Home Assistant configuration directory. Restart Home Assistant.
-3. Add **Ambilight Hue Sync** under **Settings → Devices & services** and restore
-   the settings. Reauthorize the physical or virtual bridge if prompted.
+3. Add **Ambilight Hue Sync** under **Settings → Devices & services** and select
+   **Migrate existing Ambilight Hue Sync 1.x setup**. This option is only offered
+   when a single disabled entry from this repository is found. It carries over
+   settings, pairings and existing Ambilight entity IDs. If legacy files have
+   already been removed, add the integration manually instead.
 4. Update automations and scripts using `hue_entertainment.pause`,
    `hue_entertainment.resume`, or `hue_entertainment.release` to use
    `ambilight_hue_sync`. Check dashboards and automations for entity IDs; the
