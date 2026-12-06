@@ -76,20 +76,52 @@ def async_move_legacy_registry(
         if entities.async_get_entity_id(item.domain, DOMAIN, new_unique):
             raise ValueError("A target registry entry already exists.")
         moves.append((item, new_unique))
-    device = devices.async_get_device(identifiers={(LEGACY, bridge)})
-    if device and old.entry_id in device.config_entries:
-        existing = devices.async_get_device(identifiers={(DOMAIN, bridge)})
-        if existing and existing.id != device.id:
-            raise ValueError("A target bridge device already exists.")
-        changes: dict = {}
-        if device.disabled_by == dr.DeviceEntryDisabler.CONFIG_ENTRY:
-            changes["disabled_by"] = None
-        devices.async_update_device(
-            device.id,
-            add_config_entry_id=entry.entry_id,
-            merge_identifiers={(DOMAIN, bridge)},
-            **changes,
-        )
+    lookup = getattr(devices, "async_get_device_by_identifier", None)
+    if lookup is not None:
+        # HA 2026.12 scopes device identifiers to a single config entry. The
+        # older add_config_entry_id would only queue a move until old removal.
+        device = lookup((LEGACY, bridge), old.entry_id)
+        if device is not None:
+            existing = lookup((DOMAIN, bridge), entry.entry_id)
+            if existing and existing.id != device.id:
+                raise ValueError("A target bridge device already exists.")
+            move: dict = {
+                "new_config_entry_id": entry.entry_id,
+                "new_identifiers": (set(device.identifiers) - {(LEGACY, bridge)})
+                | {(DOMAIN, bridge)},
+            }
+            # Move the entities first without a device assignment. On this Core
+            # generation the device move deletes entities of the previous owner.
+            for item, new_unique in moves:
+                entities.async_update_entity_platform(
+                    item.entity_id,
+                    DOMAIN,
+                    new_config_entry_id=entry.entry_id,
+                    new_unique_id=new_unique,
+                    new_device_id=None,
+                )
+            devices.async_update_device(device.id, **move)
+            for item, _ in moves:
+                entity_changes: dict = {"device_id": item.device_id}
+                if item.disabled_by == er.RegistryEntryDisabler.CONFIG_ENTRY:
+                    entity_changes["disabled_by"] = None
+                entities.async_update_entity(item.entity_id, **entity_changes)
+            return
+    else:
+        device = devices.async_get_device(identifiers={(LEGACY, bridge)})
+        if device and old.entry_id in device.config_entries:
+            existing = devices.async_get_device(identifiers={(DOMAIN, bridge)})
+            if existing and existing.id != device.id:
+                raise ValueError("A target bridge device already exists.")
+            changes: dict = {}
+            if device.disabled_by == dr.DeviceEntryDisabler.CONFIG_ENTRY:
+                changes["disabled_by"] = None
+            devices.async_update_device(
+                device.id,
+                add_config_entry_id=entry.entry_id,
+                merge_identifiers={(DOMAIN, bridge)},
+                **changes,
+            )
     for item, new_unique in moves:
         entities.async_update_entity_platform(
             item.entity_id,

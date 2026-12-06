@@ -1569,3 +1569,29 @@ async def test_domain_migration_keeps_entities_and_pairings(hass: HomeAssistant)
     assert new.runtime_data.user_store.get_psk("synthetic-pairing") == "0123456789abcdef"
     assert new.options[CONF_BRIGHTNESS_MULTIPLIER] == 0.8
     assert old.disabled_by == ConfigEntryDisabler.USER
+
+
+def test_domain_migration_moves_single_owner_device() -> None:
+    from unittest.mock import Mock
+
+    from custom_components.ambilight_hue_sync.migration import LEGACY, async_move_legacy_registry
+
+    old = SimpleNamespace(entry_id="old")
+    new = SimpleNamespace(entry_id="new", data={CONF_BRIDGE_ID: BRIDGE_ID})
+    original = SimpleNamespace(id="device", identifiers={(LEGACY, BRIDGE_ID)})
+    registry = SimpleNamespace(
+        async_get_device_by_identifier=Mock(side_effect=[original, None]),
+        async_update_device=Mock(),
+    )
+    with (
+        patch("custom_components.ambilight_hue_sync.migration.dr.async_get", return_value=registry),
+        patch("custom_components.ambilight_hue_sync.migration.er.async_get"),
+        patch(
+            "custom_components.ambilight_hue_sync.migration.er.async_entries_for_config_entry",
+            return_value=[],
+        ),
+    ):
+        async_move_legacy_registry(Mock(), old, new)
+    registry.async_update_device.assert_called_once_with(
+        "device", new_config_entry_id="new", new_identifiers={(DOMAIN, BRIDGE_ID)}
+    )
