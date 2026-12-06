@@ -24,12 +24,12 @@ from homeassistant.helpers import device_registry as dr  # noqa: E402
 from homeassistant.helpers import entity_registry as er  # noqa: E402
 from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
 
-from custom_components.hue_entertainment import const  # noqa: E402
-from custom_components.hue_entertainment.config_flow import (  # noqa: E402
+from custom_components.ambilight_hue_sync import const  # noqa: E402
+from custom_components.ambilight_hue_sync.config_flow import (  # noqa: E402
     HueSetupError,
     async_pair_hue_entertainment,
 )
-from custom_components.hue_entertainment.const import (  # noqa: E402
+from custom_components.ambilight_hue_sync.const import (  # noqa: E402
     BACKEND_HOME_ASSISTANT,
     BACKEND_HUE,
     CONF_API_PORT,
@@ -63,7 +63,7 @@ from custom_components.hue_entertainment.const import (  # noqa: E402
     INPUT_LEGACY_HUESTREAM,
     INPUT_PHILIPS_JOINTSPACE,
 )
-from custom_components.hue_entertainment.entertainment import ChannelColor  # noqa: E402
+from custom_components.ambilight_hue_sync.entertainment import ChannelColor  # noqa: E402
 
 BRIDGE_ID = "001788FFFE0AB1C2"
 LIGHTS = ["light.a", "light.b"]
@@ -175,11 +175,11 @@ async def test_physical_hue_pairing_keeps_credential_validation_failure_distinct
 def _source_ip():
     with (
         patch(
-            "custom_components.hue_entertainment.async_get_source_ip",
+            "custom_components.ambilight_hue_sync.async_get_source_ip",
             return_value="127.0.0.1",
         ),
         patch(
-            "custom_components.hue_entertainment.config_flow.async_get_source_ip",
+            "custom_components.ambilight_hue_sync.config_flow.async_get_source_ip",
             return_value="127.0.0.1",
         ),
     ):
@@ -233,7 +233,7 @@ async def test_setup_creates_device_and_sensor_and_unloads_cleanly(hass: HomeAss
 
 async def test_pre_feature_entry_loads_with_legacy_defaults(hass: HomeAssistant) -> None:
     """An original upstream entry loads without modern fields or migration."""
-    from custom_components.hue_entertainment.backends import HomeAssistantLightBackend
+    from custom_components.ambilight_hue_sync.backends import HomeAssistantLightBackend
 
     entry = _entry()
     original_data = deepcopy(dict(entry.data))
@@ -241,15 +241,15 @@ async def test_pre_feature_entry_loads_with_legacy_defaults(hass: HomeAssistant)
 
     with (
         patch(
-            "custom_components.hue_entertainment.PhilipsJointSpaceSource",
+            "custom_components.ambilight_hue_sync.PhilipsJointSpaceSource",
             side_effect=AssertionError("JointSpace must not initialize"),
         ),
         patch(
-            "custom_components.hue_entertainment.HueEntertainmentBackend",
+            "custom_components.ambilight_hue_sync.HueEntertainmentBackend",
             side_effect=AssertionError("physical Hue must not initialize"),
         ),
         patch(
-            "custom_components.hue_entertainment.config_flow.async_pair_hue_entertainment",
+            "custom_components.ambilight_hue_sync.config_flow.async_pair_hue_entertainment",
             side_effect=AssertionError("physical Hue authorization must not run"),
         ),
     ):
@@ -275,7 +275,7 @@ async def test_bind_failure_raises_not_ready(hass: HomeAssistant) -> None:
     entry = _entry()
     entry.add_to_hass(hass)
     with patch(
-        "custom_components.hue_entertainment.HueAPIServer.async_start",
+        "custom_components.ambilight_hue_sync.HueAPIServer.async_start",
         side_effect=OSError(98, "Address already in use"),
     ):
         assert not await hass.config_entries.async_setup(entry.entry_id)
@@ -290,8 +290,8 @@ async def test_bind_failure_raises_not_ready(hass: HomeAssistant) -> None:
 
 async def test_stream_start_turns_sensor_on_and_watchdog_stops_it(hass: HomeAssistant) -> None:
     with (
-        patch("custom_components.hue_entertainment.FRAME_TIMEOUT", 1.0),
-        patch("custom_components.hue_entertainment.FRAME_WATCHDOG_INTERVAL", 0.1),
+        patch("custom_components.ambilight_hue_sync.FRAME_TIMEOUT", 1.0),
+        patch("custom_components.ambilight_hue_sync.FRAME_WATCHDOG_INTERVAL", 0.1),
     ):
         entry = await _setup(hass, _entry())
         data = entry.runtime_data
@@ -491,10 +491,10 @@ async def test_enabled_sync_resumes_on_jointspace_frame_after_reload(hass: HomeA
 
     with (
         patch(
-            "custom_components.hue_entertainment.PhilipsJointSpaceSource",
+            "custom_components.ambilight_hue_sync.PhilipsJointSpaceSource",
             FakeJointSpaceSource,
         ),
-        patch("custom_components.hue_entertainment.HueEntertainmentBackend", FakeHueBackend),
+        patch("custom_components.ambilight_hue_sync.HueEntertainmentBackend", FakeHueBackend),
     ):
         await _setup(hass, entry)
         assert sources[-1].started
@@ -545,7 +545,7 @@ async def test_options_change_reloads_entry(hass: HomeAssistant) -> None:
 
 
 async def test_diagnostics_redact_credentials(hass: HomeAssistant) -> None:
-    from custom_components.hue_entertainment.diagnostics import (  # noqa: PLC0415
+    from custom_components.ambilight_hue_sync.diagnostics import (  # noqa: PLC0415
         async_get_config_entry_diagnostics,
     )
 
@@ -563,7 +563,7 @@ async def test_diagnostics_redact_credentials(hass: HomeAssistant) -> None:
 
 async def test_diagnostics_recursively_redact_entry_options(hass: HomeAssistant) -> None:
     """Sensitive options are redacted without mutating the config entry."""
-    from custom_components.hue_entertainment.diagnostics import (  # noqa: PLC0415
+    from custom_components.ambilight_hue_sync.diagnostics import (  # noqa: PLC0415
         async_get_config_entry_diagnostics,
     )
 
@@ -597,7 +597,7 @@ async def test_diagnostics_recursively_redact_entry_options(hass: HomeAssistant)
 
 def test_recursive_diagnostics_redaction_does_not_mutate_input() -> None:
     """Options and nested diagnostic payloads never leak credentials."""
-    from custom_components.hue_entertainment.diagnostics import redact_diagnostics
+    from custom_components.ambilight_hue_sync.diagnostics import redact_diagnostics
 
     original = {
         "safe": "visible",
@@ -635,10 +635,10 @@ async def test_config_flow_pairs_and_creates_entry(hass: HomeAssistant) -> None:
 
     with (
         patch(
-            "custom_components.hue_entertainment.config_flow.HueAPIServer.async_start", fake_start
+            "custom_components.ambilight_hue_sync.config_flow.HueAPIServer.async_start", fake_start
         ),
         patch(
-            "custom_components.hue_entertainment.config_flow.HueAPIServer.async_stop", AsyncMock()
+            "custom_components.ambilight_hue_sync.config_flow.HueAPIServer.async_stop", AsyncMock()
         ),
     ):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
@@ -667,7 +667,7 @@ async def test_config_flow_aborts_when_port_in_use(hass: HomeAssistant) -> None:
         result["flow_id"], {CONF_LIGHTS: LIGHTS}
     )
     with patch(
-        "custom_components.hue_entertainment.config_flow.HueAPIServer.async_start",
+        "custom_components.ambilight_hue_sync.config_flow.HueAPIServer.async_start",
         side_effect=OSError(98, "Address already in use"),
     ):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
@@ -695,7 +695,7 @@ async def test_jointspace_validation_retains_latest_form_values(hass: HomeAssist
         CONF_TV_VERIFY_SSL: False,
     }
     with patch(
-        "custom_components.hue_entertainment.config_flow.async_validate_jointspace",
+        "custom_components.ambilight_hue_sync.config_flow.async_validate_jointspace",
         side_effect=asyncio.TimeoutError,
     ):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], values)
@@ -718,15 +718,15 @@ async def test_modern_initial_flow_persists_authenticated_hue_setup(hass: HomeAs
     }
     with (
         patch(
-            "custom_components.hue_entertainment.config_flow.async_validate_jointspace",
+            "custom_components.ambilight_hue_sync.config_flow.async_validate_jointspace",
             AsyncMock(return_value={"left": 1}),
         ),
         patch(
-            "custom_components.hue_entertainment.config_flow.async_known_hue_bridges",
+            "custom_components.ambilight_hue_sync.config_flow.async_known_hue_bridges",
             return_value=[],
         ),
         patch(
-            "custom_components.hue_entertainment.config_flow.async_pair_hue_entertainment",
+            "custom_components.ambilight_hue_sync.config_flow.async_pair_hue_entertainment",
             AsyncMock(
                 return_value=(
                     {"username": "synthetic-app-key", "clientkey": "synthetic-client-key"},
@@ -778,11 +778,11 @@ async def test_deferred_hue_setup_preserves_jointspace_configuration(hass: HomeA
     }
     with (
         patch(
-            "custom_components.hue_entertainment.config_flow.async_validate_jointspace",
+            "custom_components.ambilight_hue_sync.config_flow.async_validate_jointspace",
             AsyncMock(return_value={"left": 1}),
         ),
         patch(
-            "custom_components.hue_entertainment.config_flow.async_known_hue_bridges",
+            "custom_components.ambilight_hue_sync.config_flow.async_known_hue_bridges",
             return_value=[],
         ),
     ):
@@ -807,11 +807,11 @@ async def test_deferred_hue_setup_preserves_jointspace_configuration(hass: HomeA
     area = SimpleNamespace(id="synthetic-area", name="Living room", channels=[])
     with (
         patch(
-            "custom_components.hue_entertainment.config_flow.async_known_hue_bridges",
+            "custom_components.ambilight_hue_sync.config_flow.async_known_hue_bridges",
             return_value=[],
         ),
         patch(
-            "custom_components.hue_entertainment.config_flow.async_pair_hue_entertainment",
+            "custom_components.ambilight_hue_sync.config_flow.async_pair_hue_entertainment",
             AsyncMock(
                 return_value=(
                     {"username": "synthetic-app-key", "clientkey": "synthetic-client-key"},
@@ -865,7 +865,7 @@ async def test_management_menu_never_starts_hue_pairing(hass: HomeAssistant) -> 
     )
     entry.add_to_hass(hass)
     with patch(
-        "custom_components.hue_entertainment.config_flow.async_pair_hue_entertainment",
+        "custom_components.ambilight_hue_sync.config_flow.async_pair_hue_entertainment",
         side_effect=AssertionError("pair must not run"),
     ):
         result = await hass.config_entries.options.async_init(entry.entry_id)
@@ -897,7 +897,7 @@ async def test_hue_management_prefers_stored_friendly_metadata(hass: HomeAssista
     )
     entry.add_to_hass(hass)
     with patch(
-        "custom_components.hue_entertainment.config_flow.async_pair_hue_entertainment",
+        "custom_components.ambilight_hue_sync.config_flow.async_pair_hue_entertainment",
         side_effect=AssertionError("pair must not run"),
     ):
         result = await hass.config_entries.options.async_init(entry.entry_id)
@@ -943,11 +943,11 @@ async def _run_hue_test_connection(
 
     with (
         patch(
-            "custom_components.hue_entertainment.config_flow._hue_api_type",
+            "custom_components.ambilight_hue_sync.config_flow._hue_api_type",
             return_value=FakeHueEntertainmentAPI,
         ),
         patch(
-            "custom_components.hue_entertainment.config_flow.async_pair_hue_entertainment",
+            "custom_components.ambilight_hue_sync.config_flow.async_pair_hue_entertainment",
             side_effect=AssertionError("pairing helper must not run"),
         ),
     ):
@@ -1030,11 +1030,11 @@ async def test_tv_only_edit_preserves_physical_hue_configuration(
 
     with (
         patch(
-            "custom_components.hue_entertainment.config_flow.async_validate_jointspace",
+            "custom_components.ambilight_hue_sync.config_flow.async_validate_jointspace",
             AsyncMock(return_value=SimpleNamespace()),
         ),
         patch(
-            "custom_components.hue_entertainment.config_flow.async_pair_hue_entertainment",
+            "custom_components.ambilight_hue_sync.config_flow.async_pair_hue_entertainment",
             side_effect=AssertionError("pair must not run"),
         ),
     ):
@@ -1098,7 +1098,7 @@ async def test_area_only_edit_preserves_other_configuration(hass: HomeAssistant)
     with (
         patch.dict(sys.modules, {"hue_entertainment": module}),
         patch(
-            "custom_components.hue_entertainment.config_flow.async_pair_hue_entertainment",
+            "custom_components.ambilight_hue_sync.config_flow.async_pair_hue_entertainment",
             side_effect=AssertionError("pair must not run"),
         ),
     ):
@@ -1132,7 +1132,7 @@ async def test_mapping_only_edit_preserves_other_configuration(hass: HomeAssista
     entry.add_to_hass(hass)
 
     with patch(
-        "custom_components.hue_entertainment.config_flow.async_pair_hue_entertainment",
+        "custom_components.ambilight_hue_sync.config_flow.async_pair_hue_entertainment",
         side_effect=AssertionError("pair must not run"),
     ):
         result = await hass.config_entries.options.async_init(entry.entry_id)
@@ -1162,7 +1162,7 @@ async def test_performance_only_edit_preserves_other_configuration(
     entry.add_to_hass(hass)
 
     with patch(
-        "custom_components.hue_entertainment.config_flow.async_pair_hue_entertainment",
+        "custom_components.ambilight_hue_sync.config_flow.async_pair_hue_entertainment",
         side_effect=AssertionError("pair must not run"),
     ):
         result = await hass.config_entries.options.async_init(entry.entry_id)
@@ -1218,7 +1218,7 @@ async def test_options_flow_validates_bind_ip(hass: HomeAssistant) -> None:
 
 from homeassistant.setup import async_setup_component  # noqa: E402
 
-from custom_components.hue_entertainment.const import (  # noqa: E402
+from custom_components.ambilight_hue_sync.const import (  # noqa: E402
     CONF_HTTP_MODE,
     HTTP_MODE_HOMEASSISTANT,
 )
@@ -1327,7 +1327,7 @@ async def test_config_flow_pairs_through_hass_http(hass, hass_client_no_auth):
 def test_is_lan_request(remote, lan):
     from unittest.mock import Mock  # noqa: PLC0415
 
-    from custom_components.hue_entertainment.ha_http import is_lan_request  # noqa: PLC0415
+    from custom_components.ambilight_hue_sync.ha_http import is_lan_request  # noqa: PLC0415
 
     assert is_lan_request(Mock(remote=remote, headers={})) is lan
 
@@ -1335,7 +1335,7 @@ def test_is_lan_request(remote, lan):
 def test_proxied_requests_are_never_lan():
     from unittest.mock import Mock  # noqa: PLC0415
 
-    from custom_components.hue_entertainment.ha_http import is_lan_request  # noqa: PLC0415
+    from custom_components.ambilight_hue_sync.ha_http import is_lan_request  # noqa: PLC0415
 
     assert not is_lan_request(Mock(remote="10.0.0.5", headers={"X-Forwarded-For": "10.0.0.9"}))
 
@@ -1361,7 +1361,7 @@ async def test_hue_routes_hidden_from_non_lan_clients(hass, hass_client_no_auth,
     assert await async_setup_component(hass, "api", {})
     entry = await _setup(hass, _entry(**{CONF_HTTP_MODE: HTTP_MODE_HOMEASSISTANT}))
     anon = await hass_client_no_auth()
-    with patch("custom_components.hue_entertainment.ha_http.is_lan_request", return_value=False):
+    with patch("custom_components.ambilight_hue_sync.ha_http.is_lan_request", return_value=False):
         resp = await anon.get("/api/nouser/config")
         assert resp.status == 404
         resp = await anon.get("/description.xml")
@@ -1454,10 +1454,10 @@ async def test_release_service_forces_teardown_and_skips_restore(hass: HomeAssis
     and the lights are NOT restored to their pre-session state — the caller's
     sweep is the new truth."""
     with (
-        patch("custom_components.hue_entertainment.FRAME_TIMEOUT", 0.5),
-        patch("custom_components.hue_entertainment.FRAME_WATCHDOG_INTERVAL", 0.1),
+        patch("custom_components.ambilight_hue_sync.FRAME_TIMEOUT", 0.5),
+        patch("custom_components.ambilight_hue_sync.FRAME_WATCHDOG_INTERVAL", 0.1),
         patch(
-            "custom_components.hue_entertainment.entertainment.async_reproduce_state",
+            "custom_components.ambilight_hue_sync.entertainment.async_reproduce_state",
             AsyncMock(),
         ) as reproduce,
     ):

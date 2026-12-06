@@ -15,7 +15,7 @@ import pytest
 # Bootstrap: stub zeroconf + load const/discovery without a real HA install
 # ---------------------------------------------------------------------------
 
-_base = Path(__file__).parent.parent / "custom_components" / "hue_entertainment"
+_base = Path(__file__).parent.parent / "custom_components" / "ambilight_hue_sync"
 
 # Stub zeroconf before loading the module so the import doesn't bind sockets
 _zeroconf_stub = types.ModuleType("zeroconf")
@@ -28,10 +28,10 @@ _zeroconf_asyncio_stub.AsyncZeroconf = MagicMock()
 _zeroconf_asyncio_stub.AsyncServiceInfo = MagicMock()
 sys.modules.setdefault("zeroconf.asyncio", _zeroconf_asyncio_stub)
 
-_pkg_stub = types.ModuleType("hue_entertainment")
+_pkg_stub = types.ModuleType("ambilight_hue_sync")
 _pkg_stub.__path__ = [str(_base)]  # type: ignore[attr-defined]
-_pkg_stub.__package__ = "hue_entertainment"
-sys.modules.setdefault("hue_entertainment", _pkg_stub)
+_pkg_stub.__package__ = "ambilight_hue_sync"
+sys.modules.setdefault("ambilight_hue_sync", _pkg_stub)
 
 
 def _load(name: str, filename: str):
@@ -43,8 +43,8 @@ def _load(name: str, filename: str):
     return mod
 
 
-_const = _load("hue_entertainment.const", "const.py")
-_discovery = _load("hue_entertainment.discovery", "discovery.py")
+_const = _load("ambilight_hue_sync.const", "const.py")
+_discovery = _load("ambilight_hue_sync.discovery", "discovery.py")
 
 HueBridgeDiscovery = _discovery.HueBridgeDiscovery
 BRIDGE_MODEL_ID = _const.BRIDGE_MODEL_ID

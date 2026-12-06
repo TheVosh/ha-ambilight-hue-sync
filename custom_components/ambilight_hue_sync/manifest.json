@@ -1,5 +1,5 @@
 {
-  "domain": "hue_entertainment",
+  "domain": "ambilight_hue_sync",
   "name": "Ambilight Hue Sync",
   "after_dependencies": [
     "api"
@@ -18,8 +18,8 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/TheVosh/ha-ambilight-hue-sync/issues",
   "loggers": [
-    "custom_components.hue_entertainment.dtls_psk.server"
+    "custom_components.ambilight_hue_sync.dtls_psk.server"
   ],
   "requirements": ["hue-entertainment==0.1.2"],
-  "version": "1.0.0"
+  "version": "2.0.0"
 }

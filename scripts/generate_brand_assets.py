@@ -9,7 +9,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_DIR = ROOT / "assets" / "branding"
-BRAND_DIR = ROOT / "custom_components" / "hue_entertainment" / "brand"
+BRAND_DIR = ROOT / "custom_components" / "ambilight_hue_sync" / "brand"
 
 BASE = 256
 SCALE = 6

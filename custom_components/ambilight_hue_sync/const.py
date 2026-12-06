@@ -1,6 +1,6 @@
 """Constants for the Hue Entertainment Bridge integration."""
 
-DOMAIN = "hue_entertainment"
+DOMAIN = "ambilight_hue_sync"
 
 CONF_LIGHTS = "lights"
 CONF_ENTERTAINMENT_PORT = "entertainment_port"

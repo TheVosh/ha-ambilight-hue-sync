@@ -2,7 +2,7 @@
 
 ``test_entertainment.py`` and ``test_pause_release.py`` exercise the
 EntertainmentEngine without a running Home Assistant. This module loads
-``const.py`` and ``entertainment.py`` once, under the ``hue_entertainment.*``
+``const.py`` and ``entertainment.py`` once, under the ``ambilight_hue_sync.*``
 names, in a way that works in both environments the suite runs in:
 
 * the nix shell (no Home Assistant installed) — the handful of
@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
-_BASE = Path(__file__).parent.parent / "custom_components" / "hue_entertainment"
+_BASE = Path(__file__).parent.parent / "custom_components" / "ambilight_hue_sync"
 
 
 def _stub_homeassistant_if_missing() -> None:
@@ -66,14 +66,14 @@ _stub_homeassistant_if_missing()
 
 # Stub package so the relative imports in entertainment.py resolve without
 # executing the integration's __init__.py (which needs a full HA).
-if "hue_entertainment" not in sys.modules:
+if "ambilight_hue_sync" not in sys.modules:
     _pkg_stub = MagicMock()
     _pkg_stub.__path__ = [str(_BASE)]
-    _pkg_stub.__package__ = "hue_entertainment"
-    sys.modules["hue_entertainment"] = _pkg_stub
+    _pkg_stub.__package__ = "ambilight_hue_sync"
+    sys.modules["ambilight_hue_sync"] = _pkg_stub
 
-const = _load("hue_entertainment.const", "const.py")
-ent = _load("hue_entertainment.entertainment", "entertainment.py")
+const = _load("ambilight_hue_sync.const", "const.py")
+ent = _load("ambilight_hue_sync.entertainment", "entertainment.py")
 
 
 # ---------------------------------------------------------------------------

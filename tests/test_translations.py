@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-_BASE = Path(__file__).parent.parent / "custom_components" / "hue_entertainment"
+_BASE = Path(__file__).parent.parent / "custom_components" / "ambilight_hue_sync"
 _STRINGS = json.loads((_BASE / "strings.json").read_text())
 
 

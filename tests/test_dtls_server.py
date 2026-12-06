@@ -7,8 +7,8 @@ import subprocess
 import time
 
 import pytest
+from ambilight_hue_sync.dtls_psk import DTLSPSKServer
 from conftest import free_udp_port
-from hue_entertainment.dtls_psk import DTLSPSKServer
 
 TEST_PSK_IDENTITY = "test-user-abc123"
 TEST_PSK_KEY = bytes.fromhex("deadbeefcafebabe1234567890abcdef")

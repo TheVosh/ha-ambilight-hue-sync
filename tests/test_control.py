@@ -8,14 +8,14 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from custom_components.hue_entertainment import backends as backends_module
-from custom_components.hue_entertainment.backends import (
+from custom_components.ambilight_hue_sync import backends as backends_module
+from custom_components.ambilight_hue_sync.backends import (
     EntertainmentOutputBackend,
     HueEntertainmentBackend,
 )
-from custom_components.hue_entertainment.const import COLOR_SPACE_RGB, COLOR_SPACE_XY
-from custom_components.hue_entertainment.control import SyncController
-from custom_components.hue_entertainment.entertainment import ChannelColor
+from custom_components.ambilight_hue_sync.const import COLOR_SPACE_RGB, COLOR_SPACE_XY
+from custom_components.ambilight_hue_sync.control import SyncController
+from custom_components.ambilight_hue_sync.entertainment import ChannelColor
 
 
 class RecordingBackend(EntertainmentOutputBackend):

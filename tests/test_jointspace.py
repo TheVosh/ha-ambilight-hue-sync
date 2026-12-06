@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from custom_components.hue_entertainment.jointspace import (
+from custom_components.ambilight_hue_sync.jointspace import (
     PhilipsJointSpaceSource,
     map_points_to_channels,
     measured_points,

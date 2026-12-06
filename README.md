@@ -118,11 +118,9 @@ Until this independent project is listed in HACS defaults:
 
 ### Manual installation
 
-1. Copy `custom_components/hue_entertainment/` into your Home Assistant configuration directory.
+1. Copy `custom_components/ambilight_hue_sync/` into your Home Assistant configuration directory.
 2. Restart Home Assistant.
 3. Add **Ambilight Hue Sync** from **Settings → Devices & services**.
-
-The internal directory remains `hue_entertainment` intentionally for compatibility.
 
 ## Primary setup: JointSpace to physical Hue
 
@@ -172,44 +170,36 @@ application keys, Hue client keys, tokens, PSKs, and authorization data are recu
 
 The inherited services remain stable for existing automations:
 
-- `hue_entertainment.pause`
-- `hue_entertainment.resume`
-- `hue_entertainment.release`
+- `ambilight_hue_sync.pause`
+- `ambilight_hue_sync.resume`
+- `ambilight_hue_sync.release`
 
-Their names and semantics are unchanged. See [Pause and release](docs/pause-release.md) for the
+The actions have the same behavior; their domain changed in 2.0. See [Pause and release](docs/pause-release.md) for the
 complete contract and examples.
 
-## Existing installation compatibility
+## Upgrading from 1.x
 
-This project has a new repository and product name, but deliberately retains the existing Home
-Assistant integration identity:
+Version 2.0 uses the Home Assistant domain `ambilight_hue_sync`. It no longer
+overwrites `83noit/ha-hue-entertainment` at installation. If both integrations
+run a virtual bridge, check for [network port conflicts](docs/port-conflicts.md).
 
-- Domain and directory: `hue_entertainment`
-- Existing config entries and options
-- Hue Bridge authorization and Entertainment credentials
-- JointSpace credentials and mappings
-- Entity and device registry associations
-- Existing entity unique IDs
-- Service names
-- Persistent user/configuration storage
+Home Assistant does not carry a config entry to a different domain automatically.
+Before upgrading, make a Home Assistant backup and note the TV, backend, and
+channel mapping settings. Only remove the old entry/folder if it belongs to
+**this** project, not the upstream integration.
 
-### Upgrade path
-
-Existing users should only need to:
-
-1. Update the existing custom integration through HACS or replace its files manually.
-2. Restart Home Assistant or reload the integration.
-
-No delete/reinstall, TV credential entry, Hue re-pairing, or config recreation is required.
-
-GitHub redirects the previous repository URL to the renamed repository, including normal Git
-clone/fetch/push traffic. Existing HACS custom-repository installations should therefore continue
-to update. For clarity, new installations should use the new URL. If a HACS installation keeps a
-cached old location, update its custom repository entry to the new URL; do not delete the Home
-Assistant integration or its config entry.
-
-Do not create a new repository at the old GitHub name later, because that would replace GitHub's
-redirect.
+1. Disable the old **Ambilight Hue Sync** entry so it no longer claims the ports.
+2. Install 2.0+ through HACS, or copy `custom_components/ambilight_hue_sync/`
+   to your Home Assistant configuration directory. Restart Home Assistant.
+3. Add **Ambilight Hue Sync** under **Settings → Devices & services** and restore
+   the settings. Reauthorize the physical or virtual bridge if prompted.
+4. Update automations and scripts using `hue_entertainment.pause`,
+   `hue_entertainment.resume`, or `hue_entertainment.release` to use
+   `ambilight_hue_sync`. Check dashboards and automations for entity IDs; the
+   new entities can have different IDs if the old ones still exist.
+5. Verify the setup, then remove the disabled 1.x entry and any old component
+   folder left by a manual install. Leave the upstream integration alone.
+   Restart Home Assistant again if you removed a component folder.
 
 ## Inherited functionality and attribution
 
@@ -247,8 +237,8 @@ Enable sanitized debug logging:
 logger:
   default: warning
   logs:
-    custom_components.hue_entertainment: debug
-    custom_components.hue_entertainment.jointspace: debug
+    custom_components.ambilight_hue_sync: debug
+    custom_components.ambilight_hue_sync.jointspace: debug
 ```
 
 For JointSpace failures, verify TV credentials, API version, port, TLS behavior, and topology

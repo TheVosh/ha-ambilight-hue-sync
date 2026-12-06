@@ -4,20 +4,16 @@ import sys
 import types
 from pathlib import Path
 
-# Repo root on the path so `custom_components.hue_entertainment` imports under a
+# Repo root on the path so `custom_components.ambilight_hue_sync` imports under a
 # bare `pytest tests/` (CI) as well as `python -m pytest`; custom_components/
-# itself so the protocol tests can import `hue_entertainment.dtls_psk`.
+# itself so the protocol tests can import `ambilight_hue_sync.dtls_psk`.
 _ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(_ROOT))
 sys.path.insert(0, str(_ROOT / "custom_components"))
 
-# Runtime Home Assistant installs the external ``hue-entertainment`` requirement
-# before importing the integration. The test environment deliberately omits that
-# network dependency and also loads local protocol modules under the same top-level
-# package name, so expose only the two import-time symbols backend tests replace.
+# Home Assistant installs the third-party Hue dependency at runtime. Stub only
+# that dependency here; local protocol tests use the separate integration name.
 _hue_package = types.ModuleType("hue_entertainment")
-_hue_package.__path__ = [str(_ROOT / "custom_components" / "hue_entertainment")]
-_hue_package.__package__ = "hue_entertainment"
 _hue_package.EntertainmentSession = object
 _hue_package.LightColorCommand = object
 sys.modules.setdefault("hue_entertainment", _hue_package)

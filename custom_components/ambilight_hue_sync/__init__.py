@@ -374,7 +374,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HueEntertainmentConfigEn
             return None
         return bytes.fromhex(hex_key)
 
-    # DTLS logs under custom_components.hue_entertainment.dtls_psk.server
+    # DTLS logs under custom_components.ambilight_hue_sync.dtls_psk.server
     # (enable separately for handshake-level debug).
     # Frames are handed over through a single-slot mailbox (freshest wins) so a
     # stalled loop never accumulates a backlog of stale frames.

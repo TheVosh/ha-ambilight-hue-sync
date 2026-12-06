@@ -8,9 +8,9 @@ coordinate with the bridge instead of fighting it.
 
 | Service | Use it for | Effect on the running session |
 |---|---|---|
-| `hue_entertainment.pause` | a brief courtesy gap (radio airtime) | none — frames keep arriving, they're just not applied |
-| `hue_entertainment.resume` | ending a pause early | none |
-| `hue_entertainment.release` | an intent change (a lighting sweep) | asks the TV to stop; forces a clean teardown if it doesn't |
+| `ambilight_hue_sync.pause` | a brief courtesy gap (radio airtime) | none — frames keep arriving, they're just not applied |
+| `ambilight_hue_sync.resume` | ending a pause early | none |
+| `ambilight_hue_sync.release` | an intent change (a lighting sweep) | asks the TV to stop; forces a clean teardown if it doesn't |
 
 All three act on every loaded bridge (in practice, the one). They raise a
 `ServiceValidationError` if the integration is not loaded, so a calling
@@ -21,7 +21,7 @@ automation sees an error rather than a silent no-op.
 ```yaml
 alias: Bedtime — everything off
 sequence:
-  - action: hue_entertainment.release
+  - action: ambilight_hue_sync.release
     data:
       seconds: 3          # give the TV a moment to stop the stream on its own
   - action: light.turn_off
@@ -40,7 +40,7 @@ For an automation that only needs the radio quiet for a moment (a scene
 across many bulbs, an OTA update), use `pause` instead:
 
 ```yaml
-  - action: hue_entertainment.pause
+  - action: ambilight_hue_sync.pause
     data:
       seconds: 4
   - action: scene.turn_on
@@ -48,7 +48,7 @@ across many bulbs, an OTA update), use `pause` instead:
       entity_id: scene.kitchen_cooking
 ```
 
-## `hue_entertainment.pause` — a courtesy gap
+## `ambilight_hue_sync.pause` — a courtesy gap
 
 Suppresses the bridge's effect on its lights for `seconds` (default, or
 `seconds: 0`, is a couple of seconds; capped at 30 s), then resumes
@@ -62,13 +62,13 @@ already queued but not yet sent, not just new arrivals. Without that, a
 command queued an instant earlier would still reach the light during the
 "paused" window.
 
-## `hue_entertainment.resume` — end a pause early
+## `ambilight_hue_sync.resume` — end a pause early
 
 Cancels an in-progress pause immediately, before its timer would have. No
 effect if nothing is paused, or if a release is already in progress (release
 has no early-cancel counterpart of its own — see below).
 
-## `hue_entertainment.release` — an intent change
+## `ambilight_hue_sync.release` — an intent change
 
 For when what these lights *should* be doing has actually changed — the
 canonical case is a bedtime or arm-away sweep that wants these lights to

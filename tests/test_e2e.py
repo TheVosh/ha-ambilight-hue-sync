@@ -22,19 +22,19 @@ import pytest
 import pytest_asyncio
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
+from ambilight_hue_sync.dtls_psk import DTLSPSKServer
 from conftest import free_udp_port
-from hue_entertainment.dtls_psk import DTLSPSKServer
 
 # ---------------------------------------------------------------------------
-# Bootstrap: load hue_entertainment modules without a real HA install
+# Bootstrap: load ambilight_hue_sync modules without a real HA install
 # ---------------------------------------------------------------------------
 
-_base = Path(__file__).parent.parent / "custom_components" / "hue_entertainment"
+_base = Path(__file__).parent.parent / "custom_components" / "ambilight_hue_sync"
 
-_pkg_stub = types.ModuleType("hue_entertainment")
+_pkg_stub = types.ModuleType("ambilight_hue_sync")
 _pkg_stub.__path__ = [str(_base)]  # type: ignore[attr-defined]
-_pkg_stub.__package__ = "hue_entertainment"
-sys.modules.setdefault("hue_entertainment", _pkg_stub)
+_pkg_stub.__package__ = "ambilight_hue_sync"
+sys.modules.setdefault("ambilight_hue_sync", _pkg_stub)
 
 
 def _load(name: str, filename: str):
@@ -46,9 +46,9 @@ def _load(name: str, filename: str):
     return mod
 
 
-_load("hue_entertainment.const", "const.py")
-_load("hue_entertainment.user_store", "user_store.py")
-_hue_api = _load("hue_entertainment.hue_api", "hue_api.py")
+_load("ambilight_hue_sync.const", "const.py")
+_load("ambilight_hue_sync.user_store", "user_store.py")
+_hue_api = _load("ambilight_hue_sync.hue_api", "hue_api.py")
 
 HueAPIServer = _hue_api.HueAPIServer
 
