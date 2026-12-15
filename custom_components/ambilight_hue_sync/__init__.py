@@ -8,6 +8,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any, cast
 from urllib.parse import urlparse
 
 import voluptuous as vol
@@ -167,9 +168,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             entry.runtime_data.api_server.clear_entertainment()
             await entry.runtime_data.engine.async_release(call.data[ATTR_SECONDS])
 
-    hass.services.async_register(DOMAIN, SERVICE_PAUSE, _async_handle_pause, _SECONDS_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, SERVICE_PAUSE, _async_handle_pause, cast(Any, _SECONDS_SCHEMA)
+    )
     hass.services.async_register(DOMAIN, SERVICE_RESUME, _async_handle_resume)
-    hass.services.async_register(DOMAIN, SERVICE_RELEASE, _async_handle_release, _SECONDS_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, SERVICE_RELEASE, _async_handle_release, cast(Any, _SECONDS_SCHEMA)
+    )
     return True
 
 

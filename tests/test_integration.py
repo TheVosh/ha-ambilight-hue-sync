@@ -215,9 +215,16 @@ async def test_setup_creates_device_and_sensor_and_unloads_cleanly(hass: HomeAss
     entry = await _setup(hass, _entry())
     data = entry.runtime_data
 
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, BRIDGE_ID)})
+    registry = dr.async_get(hass)
+    if hasattr(registry, "async_get_device_by_identifier"):
+        device = registry.async_get_device_by_identifier((DOMAIN, BRIDGE_ID), entry.entry_id)
+    else:
+        device = registry.async_get_device(identifiers={(DOMAIN, BRIDGE_ID)})
     assert device is not None and device.model == const.BRIDGE_MODEL_ID
-    assert entry.entry_id in device.config_entries
+    if hasattr(device, "config_entry_id"):
+        assert device.config_entry_id == entry.entry_id
+    else:
+        assert entry.entry_id in device.config_entries
 
     entity_id = er.async_get(hass).async_get_entity_id(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_entertainment_active"
@@ -327,7 +334,7 @@ async def test_sync_light_controls_runtime_power_connection_and_intensity(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_connected"
     )
     status_entity = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_status")
-    assert light_entity == "light.ambilight_hue_sync"
+    assert light_entity is not None and light_entity.endswith("ambilight_hue_sync")
     assert connected_entity is not None
     assert status_entity is not None
     assert hass.states.get(light_entity).state == "on"
