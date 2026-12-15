@@ -109,3 +109,12 @@ MAX_YIELD_SECONDS = 30.0  # hard cap, enforced at the service schema — a calle
 SIGNAL_ENTERTAINMENT_CHANGED = f"{DOMAIN}_entertainment_changed"
 
 LINK_BUTTON_TIMEOUT = 60.0  # seconds the link button stays pressed (config flow waits this long)
+
+CONF_GOVEE_AUTO_POWER = "govee_auto_power_on_sync"
+CONF_TUYA_AUTO_POWER = "tuya_auto_power_on_sync"
+CONF_GOVEE_BLUE_GAIN = "govee_lan_blue_gain"
+CONF_TUYA_LOCAL_LIGHTS = "tuya_local_mirror_lights"
+CONF_TUYA_LOCAL_CHANNEL = "tuya_local_mirror_channel"
+CONF_GOVEE_HOST = "govee_lan_host"
+CONF_GOVEE_LIGHT = "govee_lan_light"
+CONF_GOVEE_CHANNEL = "govee_lan_channel"

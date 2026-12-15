@@ -31,6 +31,11 @@ from .const import (
     CONF_BIND_IP,
     CONF_BRIDGE_ID,
     CONF_BRIGHTNESS_MULTIPLIER,
+    CONF_GOVEE_AUTO_POWER,
+    CONF_GOVEE_BLUE_GAIN,
+    CONF_GOVEE_CHANNEL,
+    CONF_GOVEE_HOST,
+    CONF_GOVEE_LIGHT,
     CONF_HTTP_MODE,
     CONF_HUE_APP_KEY,
     CONF_HUE_AREA_CHANNELS,
@@ -49,6 +54,9 @@ from .const import (
     CONF_REVERSE_RIGHT,
     CONF_REVERSE_TOP,
     CONF_SATURATION_MULTIPLIER,
+    CONF_TUYA_AUTO_POWER,
+    CONF_TUYA_LOCAL_CHANNEL,
+    CONF_TUYA_LOCAL_LIGHTS,
     CONF_TV_API_VERSION,
     CONF_TV_CHANNEL_MAPPINGS,
     CONF_TV_HOST,
@@ -74,6 +82,8 @@ from .const import (
     TV_RELATIVE_POSITIONS,
 )
 from .discovery import HueBridgeDiscovery
+from .govee import valid_host
+from .govee_discovery import GoveeDiscoveryError, LanLight, async_discover, async_validate_device
 from .ha_http import async_get_http_host, resolve_use_ha_http
 from .ha_hue import async_known_hue_bridges
 from .hue_api import HueAPIServer
@@ -714,6 +724,8 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         self._mapping_index = 0
         self._paired = False
         self._pairing_task: asyncio.Task | None = None
+        self._govee_candidates: dict[str, LanLight] = {}
+        self._govee_device: LanLight | None = None
 
     async def async_step_init(self, user_input=None):
         """Show lights selection and optional re-pair toggle."""
@@ -740,6 +752,8 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 if action == "mapping":
                     self._mapping_index = 0
                     return await self.async_step_jointspace_mapping_options()
+                if action == "govee":
+                    return await self.async_step_govee_setup()
                 if action == "performance":
                     return await self.async_step_performance()
                 if action == "reauthorize":
@@ -760,6 +774,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                                     {"value": "area", "label": "Entertainment Area"},
                                     {"value": "mapping", "label": "Ambilight mapping"},
                                     {"value": "performance", "label": "Performance"},
+                                    {"value": "govee", "label": "Govee LAN"},
                                     {"value": "reauthorize", "label": "Re-authorize Hue Bridge"},
                                 ],
                                 mode=SelectSelectorMode.DROPDOWN,
@@ -970,13 +985,211 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             },
         )
 
-    async def async_step_performance(self, user_input=None):
+    async def async_step_govee_setup(self, user_input=None):
+        """Start explicitly requested discovery or use the manual setup."""
+        if user_input:
+            action = user_input["govee_action"]
+            self._govee_device = None
+            if action == "manual":
+                return await self.async_step_govee_target()
+            if action == "disable":
+                return await self.async_step_govee_disable()
+            try:
+                source_ip = await async_get_source_ip(self.hass)
+                lights = await async_discover(self.hass, source_ip)
+            except GoveeDiscoveryError as err:
+                return self._govee_setup_form(err.key)
+            except OSError:
+                return self._govee_setup_form("govee_network_error")
+            if not lights:
+                return self._govee_setup_form("govee_no_devices")
+            self._govee_candidates = {light.host: light for light in lights}
+            return await self.async_step_govee_device()
+        return self._govee_setup_form()
+
+    def _govee_setup_form(self, error=None):
+        choices = ["scan", "manual"]
+        if self._current(CONF_GOVEE_HOST, ""):
+            choices.append("disable")
+        return self.async_show_form(
+            step_id="govee_setup",
+            errors={"base": error} if error else {},
+            data_schema=vol.Schema(
+                {
+                    vol.Required("govee_action", default="scan"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=choices,
+                            translation_key="govee_action",
+                            mode=SelectSelectorMode.LIST,
+                        )
+                    )
+                }
+            ),
+        )
+
+    async def async_step_govee_disable(self, user_input=None):
         if user_input is not None:
             options = self._saved_options()
-            options.update(user_input)
+            options[CONF_GOVEE_HOST] = ""
             return self.async_create_entry(title="", data=options)
+        return self.async_show_form(step_id="govee_disable", data_schema=vol.Schema({}))
+
+    async def async_step_govee_device(self, user_input=None):
+        """Require a device choice, even when only one device replied."""
+        errors = {}
+        if user_input:
+            value = user_input["govee_device"]
+            if value == "manual":
+                self._govee_device = None
+                return await self.async_step_govee_target()
+            if selected := self._govee_candidates.get(value):
+                try:
+                    await async_validate_device(self.hass, selected.host, selected)
+                except GoveeDiscoveryError as err:
+                    errors["base"] = err.key
+                else:
+                    self._govee_device = selected
+                    return await self.async_step_govee_target()
+            else:
+                errors["base"] = "govee_no_devices"
+        return self.async_show_form(
+            step_id="govee_device",
+            errors=errors,
+            data_schema=vol.Schema(
+                {
+                    vol.Required("govee_device"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                *(
+                                    {"value": choice.host, "label": choice.label}
+                                    for choice in self._govee_candidates.values()
+                                ),
+                                {"value": "manual", "label": "Enter IP address manually"},
+                            ],
+                            mode=SelectSelectorMode.DROPDOWN,
+                        )
+                    )
+                }
+            ),
+        )
+
+    async def async_step_govee_target(self, user_input=None):
+        """Bind the physical UDP endpoint to a HA light and an existing TV zone."""
+        errors = {}
+        selected = self._govee_device
+        channels = self._current(CONF_HUE_AREA_CHANNELS, [])
+        if not channels:
+            return self._govee_setup_form("govee_no_channels")
+        if user_input is not None:
+            host = selected.host if selected else user_input[CONF_GOVEE_HOST].strip()
+            entity = user_input[CONF_GOVEE_LIGHT]
+            state = self.hass.states.get(entity)
+            modes = state.attributes.get("supported_color_modes", []) if state else []
+            if not entity.startswith("light.") or not {"hs", "xy", "rgb", "rgbw", "rgbww"} & set(
+                modes or ()
+            ):
+                errors[CONF_GOVEE_LIGHT] = "govee_color_light"
+            elif selected and selected.entity_id and entity != selected.entity_id:
+                errors[CONF_GOVEE_LIGHT] = "govee_entity_mismatch"
+            try:
+                channel = int(user_input[CONF_GOVEE_CHANNEL])
+            except (TypeError, ValueError):
+                channel = 0
+            if not 1 <= channel <= len(channels):
+                errors[CONF_GOVEE_CHANNEL] = "govee_channel"
+            if not valid_host(host):
+                errors[CONF_GOVEE_HOST if not selected else "base"] = "govee_host"
+            if not errors:
+                try:
+                    await async_validate_device(self.hass, host, selected)
+                except GoveeDiscoveryError as err:
+                    errors["base"] = err.key
+                else:
+                    options = self._saved_options()
+                    options.update(
+                        {
+                            CONF_GOVEE_HOST: host,
+                            CONF_GOVEE_LIGHT: entity,
+                            CONF_GOVEE_CHANNEL: channel,
+                            CONF_GOVEE_BLUE_GAIN: user_input[CONF_GOVEE_BLUE_GAIN],
+                            CONF_GOVEE_AUTO_POWER: user_input.get(
+                                CONF_GOVEE_AUTO_POWER, self._current(CONF_GOVEE_AUTO_POWER, False)
+                            ),
+                        }
+                    )
+                    return self.async_create_entry(title="", data=options)
+
+        def default(key, fallback):
+            return (user_input or {}).get(key, self._current(key, fallback))
+
+        default_entity = (selected.entity_id if selected else None) or default(CONF_GOVEE_LIGHT, "")
+        choices = [
+            {"value": str(i), "label": f"{i} · {c.get('name') or 'Hue'}"}
+            for i, c in enumerate(channels, 1)
+        ]
+        preferred = str(default(CONF_GOVEE_CHANNEL, 1))
+        if preferred not in {choice["value"] for choice in choices}:
+            preferred = "1"
+        fields = {}
+        if not selected:
+            fields[vol.Required(CONF_GOVEE_HOST, default=default(CONF_GOVEE_HOST, ""))] = (
+                TextSelector()
+            )
+        fields.update(
+            {
+                vol.Required(
+                    CONF_GOVEE_LIGHT, **({"default": default_entity} if default_entity else {})
+                ): EntitySelector(EntitySelectorConfig(domain="light")),
+                vol.Required(CONF_GOVEE_CHANNEL, default=preferred): SelectSelector(
+                    SelectSelectorConfig(options=choices, mode=SelectSelectorMode.DROPDOWN)
+                ),
+                vol.Optional(
+                    CONF_GOVEE_AUTO_POWER, default=default(CONF_GOVEE_AUTO_POWER, False)
+                ): BooleanSelector(),
+                vol.Required(
+                    CONF_GOVEE_BLUE_GAIN, default=default(CONF_GOVEE_BLUE_GAIN, 1.0)
+                ): vol.All(vol.Coerce(float), vol.Range(min=0.75, max=1.0)),
+            }
+        )
+        return self.async_show_form(
+            step_id="govee_target",
+            errors=errors,
+            description_placeholders={"device": selected.label if selected else "Manual IP"},
+            data_schema=vol.Schema(fields),
+        )
+
+    async def async_step_performance(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            host = user_input.get(CONF_GOVEE_HOST, "").strip()
+            entity = user_input.get(CONF_GOVEE_LIGHT, "").strip()
+            channel = user_input.get(CONF_GOVEE_CHANNEL, 1)
+            if host and not valid_host(host):
+                errors[CONF_GOVEE_HOST] = "govee_host"
+            if host and not entity.startswith("light."):
+                errors[CONF_GOVEE_LIGHT] = "govee_light"
+            if host and channel not in range(1, len(self._current(CONF_HUE_AREA_CHANNELS, [])) + 1):
+                errors[CONF_GOVEE_CHANNEL] = "govee_channel"
+            if not errors:
+                options = self._saved_options()
+                options.update(user_input)
+                for key in (CONF_TUYA_LOCAL_LIGHTS, CONF_TUYA_LOCAL_CHANNEL):
+                    if key in user_input:
+                        options[key] = user_input[key]
+                if CONF_GOVEE_BLUE_GAIN in user_input:
+                    options[CONF_GOVEE_BLUE_GAIN] = user_input[CONF_GOVEE_BLUE_GAIN]
+                if CONF_GOVEE_HOST in user_input:
+                    options[CONF_GOVEE_HOST] = host
+                if CONF_GOVEE_LIGHT in user_input:
+                    options[CONF_GOVEE_LIGHT] = entity
+                return self.async_create_entry(title="", data=options)
+
+        def default(key, fallback):
+            return (user_input or {}).get(key, self._current(key, fallback))
+
         return self.async_show_form(
             step_id="performance",
+            errors=errors,
             data_schema=vol.Schema(
                 {
                     vol.Optional(
@@ -1006,6 +1219,26 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     vol.Optional(
                         CONF_REVERSE_BOTTOM, default=self._current(CONF_REVERSE_BOTTOM, False)
                     ): BooleanSelector(),
+                    vol.Optional(
+                        CONF_GOVEE_BLUE_GAIN, default=default(CONF_GOVEE_BLUE_GAIN, 1.0)
+                    ): vol.All(vol.Coerce(float), vol.Range(min=0.75, max=1.0)),
+                    vol.Optional(
+                        CONF_GOVEE_AUTO_POWER, default=default(CONF_GOVEE_AUTO_POWER, False)
+                    ): BooleanSelector(),
+                    vol.Optional(
+                        CONF_TUYA_AUTO_POWER, default=default(CONF_TUYA_AUTO_POWER, False)
+                    ): BooleanSelector(),
+                    vol.Optional(
+                        CONF_TUYA_LOCAL_LIGHTS, default=default(CONF_TUYA_LOCAL_LIGHTS, "")
+                    ): str,
+                    vol.Optional(
+                        CONF_TUYA_LOCAL_CHANNEL, default=default(CONF_TUYA_LOCAL_CHANNEL, 1)
+                    ): vol.All(vol.Coerce(int), vol.Range(min=1)),
+                    vol.Optional(CONF_GOVEE_HOST, default=default(CONF_GOVEE_HOST, "")): str,
+                    vol.Optional(CONF_GOVEE_LIGHT, default=default(CONF_GOVEE_LIGHT, "")): str,
+                    vol.Optional(
+                        CONF_GOVEE_CHANNEL, default=default(CONF_GOVEE_CHANNEL, 1)
+                    ): vol.Coerce(int),
                 }
             ),
         )
