@@ -30,6 +30,7 @@ setups, but they are secondary to the JointSpace → physical Hue Bridge path.
 - Reads live Ambilight colors from `/ambilight/measured` with authenticated JointSpace requests.
 - Discovers the TV's actual edge layout from `/ambilight/topology`.
 - Streams natively to a selected physical Hue Entertainment Area.
+- Optionally mirrors selected Hue positions to Govee LAN and Tuya Local lights, with guided configuration and independent sync-start power options.
 - Maps every Hue channel automatically or to an explicit TV-relative position.
 - Provides a compact **Ambilight Hue Sync** light entity for power and intensity.
 - Works with Home Assistant's HomeKit Bridge as one power-and-brightness accessory.
