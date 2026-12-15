@@ -1748,3 +1748,29 @@ async def test_govee_configure_empty_scan_manual_validation_then_disable(hass, m
     assert f["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options[const.CONF_GOVEE_HOST] == ""
     assert entry.options[const.CONF_GOVEE_LIGHT] == "light.govee"
+
+
+async def test_tuya_guided_setup_selects_local_lights_and_power(hass: HomeAssistant) -> None:
+    entry = _configured_jointspace_hue_entry()
+    entry.add_to_hass(hass)
+    local = MockConfigEntry(domain="tuya_local")
+    local.add_to_hass(hass)
+    registered = er.async_get(hass).async_get_or_create(
+        "light", "tuya_local", "example", config_entry=local, suggested_object_id="example"
+    )
+    hass.states.async_set(registered.entity_id, "off", {"supported_color_modes": ["hs"]})
+    f = await hass.config_entries.options.async_init(entry.entry_id)
+    f = await hass.config_entries.options.async_configure(
+        f["flow_id"], {"management_action": "tuya"}
+    )
+    assert f["step_id"] == "tuya_target"
+    data = {
+        const.CONF_TUYA_LOCAL_LIGHTS: [registered.entity_id],
+        const.CONF_TUYA_LOCAL_CHANNEL: "1",
+        const.CONF_TUYA_AUTO_POWER: True,
+    }
+    f = await hass.config_entries.options.async_configure(f["flow_id"], data)
+    assert f["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options[const.CONF_TUYA_LOCAL_LIGHTS] == registered.entity_id
+    assert entry.options[const.CONF_TUYA_AUTO_POWER] is True
+    assert entry.options[const.CONF_TUYA_LOCAL_CHANNEL] == 1

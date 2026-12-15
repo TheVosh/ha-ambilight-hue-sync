@@ -281,6 +281,15 @@
         "data": {
           "tv_mapping": "TV mapping"
         }
+      },
+      "tuya_target": {
+        "title": "Tuya Local konfigurieren",
+        "description": "Wähle bis zu drei farbfähige Tuya-Local-Leuchten und eine TV-Farbposition. Eine leere Auswahl deaktiviert die Synchronisierung.",
+        "data": {
+          "tuya_local_mirror_lights": "Tuya-Local-Leuchten",
+          "tuya_local_mirror_channel": "TV-Farbposition von Hue",
+          "tuya_auto_power_on_sync": "Beim Sync-Start einschalten"
+        }
       }
     },
     "progress": {
@@ -306,7 +315,11 @@
       "registration_rejected": "Hue Bridge registration was rejected. Try the link button again.",
       "malformed_registration_response": "Hue Bridge returned an invalid registration response.",
       "invalid_generated_credentials": "Hue Bridge rejected the newly generated credentials.",
-      "entertainment_api_initialization_failed": "Could not initialize the Hue Entertainment API."
+      "entertainment_api_initialization_failed": "Could not initialize the Hue Entertainment API.",
+      "tuya_local_lights": "Wähle bis zu drei registrierte, farbfähige Tuya-Local-Leuchten."
+    },
+    "abort": {
+      "govee_no_channels": "Richte zuerst einen physischen Hue-Entertainment-Bereich ein."
     }
   },
   "selector": {

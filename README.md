@@ -266,6 +266,6 @@ This feature controls **one Govee controller** as one color; it does not offer s
 
 ### Tuya Local TV mirroring and automatic power
 
-For the same JointSpace-to-Hue configuration, install Tuya Local and configure up to three color-capable light entities. Under **Configure → Performance**, enter their comma-separated entity IDs and choose the 1-based Hue channel they should mirror. Tuya cloud entities are not accepted. Color updates are coalesced and use the local integration; brightness is set to 100% during synchronization.
+For the same JointSpace-to-Hue configuration, install Tuya Local and configure up to three color-capable light entities. Under **Configure → Tuya Local**, select the light entities and the Hue TV colour position they should mirror. Clear the selection to disable it. The original advanced settings remain available under **Performance**. Tuya cloud entities are not accepted. Color updates are coalesced and use the local integration; brightness is set to 100% during synchronization.
 
 Enable **Turn on Govee when sync starts** or **Turn on Tuya lights when sync starts** independently. Both options default to off for backward compatibility. If enabled, off lights turn on once after the native Hue session connects; no periodic power commands are sent. Manual off is respected until the next session. Current static color and brightness are restored when streaming ends unless changed manually; the auto-power option does not force the lights off at stream end. Use your normal room-off scene as before.

@@ -89,6 +89,7 @@ from .ha_hue import async_known_hue_bridges
 from .hue_api import HueAPIServer
 from .jointspace import async_validate_jointspace
 from .migration import LEGACY_ENTRY, async_legacy_entry
+from .tuya_output import local_tuya_lights
 from .user_store import UserStore
 
 PAIRING_TIMEOUT = LINK_BUTTON_TIMEOUT
@@ -754,6 +755,8 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     return await self.async_step_jointspace_mapping_options()
                 if action == "govee":
                     return await self.async_step_govee_setup()
+                if action == "tuya":
+                    return await self.async_step_tuya_target()
                 if action == "performance":
                     return await self.async_step_performance()
                 if action == "reauthorize":
@@ -775,6 +778,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                                     {"value": "mapping", "label": "Ambilight mapping"},
                                     {"value": "performance", "label": "Performance"},
                                     {"value": "govee", "label": "Govee LAN"},
+                                    {"value": "tuya", "label": "Tuya Local"},
                                     {"value": "reauthorize", "label": "Re-authorize Hue Bridge"},
                                 ],
                                 mode=SelectSelectorMode.DROPDOWN,
@@ -1156,6 +1160,73 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             errors=errors,
             description_placeholders={"device": selected.label if selected else "Manual IP"},
             data_schema=vol.Schema(fields),
+        )
+
+    async def async_step_tuya_target(self, user_input=None):
+        """Select registered local lights, a Hue zone, and optional session power."""
+        channels = self._current(CONF_HUE_AREA_CHANNELS, [])
+        if not channels:
+            return self.async_abort(reason="govee_no_channels")
+        choices = [
+            {"value": str(i), "label": f"{i} · {c.get('name') or 'Hue'}"}
+            for i, c in enumerate(channels, 1)
+        ]
+        errors = {}
+        current = [
+            e.strip() for e in self._current(CONF_TUYA_LOCAL_LIGHTS, "").split(",") if e.strip()
+        ]
+        if user_input is not None:
+            selected = user_input.get(CONF_TUYA_LOCAL_LIGHTS, [])
+            raw = ",".join(selected)
+            if selected and not local_tuya_lights(self.hass, raw):
+                errors[CONF_TUYA_LOCAL_LIGHTS] = "tuya_local_lights"
+            elif any(
+                not {"hs", "xy", "rgb", "rgbw", "rgbww"}
+                & set(state.attributes.get("supported_color_modes") or ())
+                for entity in selected
+                if (state := self.hass.states.get(entity)) is not None
+            ):
+                errors[CONF_TUYA_LOCAL_LIGHTS] = "tuya_local_lights"
+            if user_input[CONF_TUYA_LOCAL_CHANNEL] not in {c["value"] for c in choices}:
+                errors[CONF_TUYA_LOCAL_CHANNEL] = "govee_channel"
+            if not errors:
+                options = self._saved_options()
+                options.update(
+                    {
+                        CONF_TUYA_LOCAL_LIGHTS: raw,
+                        CONF_TUYA_LOCAL_CHANNEL: int(user_input[CONF_TUYA_LOCAL_CHANNEL]),
+                        CONF_TUYA_AUTO_POWER: user_input.get(CONF_TUYA_AUTO_POWER, False),
+                    }
+                )
+                return self.async_create_entry(title="", data=options)
+
+        def default(key, fallback):
+            return (user_input or {}).get(key, self._current(key, fallback))
+
+        preferred = str(default(CONF_TUYA_LOCAL_CHANNEL, 1))
+        if preferred not in {c["value"] for c in choices}:
+            preferred = "1"
+        return self.async_show_form(
+            step_id="tuya_target",
+            errors=errors,
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        CONF_TUYA_LOCAL_LIGHTS,
+                        default=(user_input or {}).get(CONF_TUYA_LOCAL_LIGHTS, current),
+                    ): EntitySelector(
+                        EntitySelectorConfig(
+                            domain="light", integration="tuya_local", multiple=True
+                        )
+                    ),
+                    vol.Required(CONF_TUYA_LOCAL_CHANNEL, default=preferred): SelectSelector(
+                        SelectSelectorConfig(options=choices, mode=SelectSelectorMode.DROPDOWN)
+                    ),
+                    vol.Optional(
+                        CONF_TUYA_AUTO_POWER, default=default(CONF_TUYA_AUTO_POWER, False)
+                    ): BooleanSelector(),
+                }
+            ),
         )
 
     async def async_step_performance(self, user_input=None):

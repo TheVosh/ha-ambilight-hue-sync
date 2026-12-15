@@ -281,6 +281,15 @@
         "data": {
           "tv_mapping": "Mappage TV"
         }
+      },
+      "tuya_target": {
+        "title": "Configurer Tuya Local",
+        "description": "Choisissez jusqu’à trois lampes couleur Tuya Local et une position TV. Une sélection vide désactive la synchronisation.",
+        "data": {
+          "tuya_local_mirror_lights": "Lampes Tuya Local",
+          "tuya_local_mirror_channel": "Position couleur Hue",
+          "tuya_auto_power_on_sync": "Allumer au début de la synchronisation"
+        }
       }
     },
     "progress": {
@@ -306,7 +315,11 @@
       "registration_rejected": "L’enregistrement auprès du pont Hue a été refusé. Réessayez après avoir appuyé sur le bouton.",
       "malformed_registration_response": "Le pont Hue a renvoyé une réponse d’enregistrement invalide.",
       "invalid_generated_credentials": "Le pont Hue a refusé les nouveaux identifiants générés.",
-      "entertainment_api_initialization_failed": "Impossible d’initialiser l’API Hue Entertainment."
+      "entertainment_api_initialization_failed": "Impossible d’initialiser l’API Hue Entertainment.",
+      "tuya_local_lights": "Choisissez jusqu’à trois lampes couleur Tuya Local enregistrées."
+    },
+    "abort": {
+      "govee_no_channels": "Configurez d’abord une zone de loisirs Hue physique."
     }
   },
   "selector": {
