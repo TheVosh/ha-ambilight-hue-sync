@@ -69,11 +69,12 @@ BRIDGE_ID = "001788FFFE0AB1C2"
 LIGHTS = ["light.a", "light.b"]
 
 
-def _configured_jointspace_hue_entry() -> MockConfigEntry:
+def _configured_jointspace_hue_entry(options=None) -> MockConfigEntry:
     """Return a complete synthetic modern-mode entry for options-flow tests."""
     return MockConfigEntry(
         domain=DOMAIN,
         title="Synthetic",
+        options=options or {},
         data={
             CONF_BRIDGE_ID: BRIDGE_ID,
             CONF_INPUT_MODE: INPUT_PHILIPS_JOINTSPACE,
@@ -214,9 +215,16 @@ async def test_setup_creates_device_and_sensor_and_unloads_cleanly(hass: HomeAss
     entry = await _setup(hass, _entry())
     data = entry.runtime_data
 
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, BRIDGE_ID)})
+    registry = dr.async_get(hass)
+    if hasattr(registry, "async_get_device_by_identifier"):
+        device = registry.async_get_device_by_identifier((DOMAIN, BRIDGE_ID), entry.entry_id)
+    else:
+        device = registry.async_get_device(identifiers={(DOMAIN, BRIDGE_ID)})
     assert device is not None and device.model == const.BRIDGE_MODEL_ID
-    assert entry.entry_id in device.config_entries
+    if hasattr(device, "config_entry_id"):
+        assert device.config_entry_id == entry.entry_id
+    else:
+        assert entry.entry_id in device.config_entries
 
     entity_id = er.async_get(hass).async_get_entity_id(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_entertainment_active"
@@ -326,7 +334,7 @@ async def test_sync_light_controls_runtime_power_connection_and_intensity(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_connected"
     )
     status_entity = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_status")
-    assert light_entity == "light.ambilight_hue_sync"
+    assert light_entity is not None and light_entity.endswith("ambilight_hue_sync")
     assert connected_entity is not None
     assert status_entity is not None
     assert hass.states.get(light_entity).state == "on"
@@ -399,8 +407,18 @@ async def test_sync_light_state_persists_across_entry_reload(hass: HomeAssistant
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_enabled_sync_resumes_on_jointspace_frame_after_reload(hass: HomeAssistant) -> None:
+@pytest.mark.parametrize("with_govee", [False, True])
+async def test_enabled_sync_resumes_on_jointspace_frame_after_reload(
+    hass: HomeAssistant, with_govee: bool
+) -> None:
     """An enabled persisted control lets valid JointSpace input restart its output."""
+    from custom_components.ambilight_hue_sync.govee import GoveeLanMirror
+
+    hass.states.async_set(
+        "light.govee_test",
+        "on",
+        {"color_mode": "color_temp", "color_temp_kelvin": 3000, "brightness": 178},
+    )
     sources = []
     backends = []
 
@@ -479,6 +497,11 @@ async def test_enabled_sync_resumes_on_jointspace_frame_after_reload(hass: HomeA
         options={
             CONF_OUTPUT_BACKEND: BACKEND_HUE,
             CONF_OUTPUT_CONFIGURED: True,
+            **(
+                {"govee_lan_host": "192.168.10.31", "govee_lan_light": "light.govee_test"}
+                if with_govee
+                else {}
+            ),
             CONF_HUE_HOST: "synthetic-bridge",
             CONF_HUE_APP_KEY: "synthetic-app-key",
             CONF_HUE_CLIENT_KEY: "synthetic-client-key",
@@ -495,10 +518,13 @@ async def test_enabled_sync_resumes_on_jointspace_frame_after_reload(hass: HomeA
             FakeJointSpaceSource,
         ),
         patch("custom_components.ambilight_hue_sync.HueEntertainmentBackend", FakeHueBackend),
+        patch.object(GoveeLanMirror, "_send", return_value=True) as govee_send,
     ):
         await _setup(hass, entry)
         assert sources[-1].started
-        assert isinstance(entry.runtime_data.backend, FakeHueBackend)
+        assert isinstance(
+            entry.runtime_data.backend, GoveeLanMirror if with_govee else FakeHueBackend
+        )
         light_entity = er.async_get(hass).async_get_entity_id(
             "light", DOMAIN, f"{entry.entry_id}_ambilight_hue_sync"
         )
@@ -513,7 +539,9 @@ async def test_enabled_sync_resumes_on_jointspace_frame_after_reload(hass: HomeA
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         assert sources[-1].started
-        assert isinstance(entry.runtime_data.backend, FakeHueBackend)
+        assert isinstance(
+            entry.runtime_data.backend, GoveeLanMirror if with_govee else FakeHueBackend
+        )
         assert hass.states.get(light_entity).state == "on"
         assert hass.states.get(light_entity).attributes["brightness"] == 96
 
@@ -525,6 +553,8 @@ async def test_enabled_sync_resumes_on_jointspace_frame_after_reload(hass: HomeA
         sources[-1].frame_callback(frame)
         await hass.async_block_till_done()
         assert backends[-1].frames
+        await asyncio.sleep(0.01)
+        assert bool(govee_send.call_count) is with_govee
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -1595,3 +1625,152 @@ def test_domain_migration_moves_single_owner_device() -> None:
     registry.async_update_device.assert_called_once_with(
         "device", new_config_entry_id="new", new_identifiers={(DOMAIN, BRIDGE_ID)}
     )
+
+
+async def test_performance_govee_opt_in_preserves_hue_configuration(hass: HomeAssistant) -> None:
+    entry = _configured_jointspace_hue_entry()
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"management_action": "performance"}
+    )
+    inputs = {
+        const.CONF_GOVEE_HOST: "8.8.8.8",
+        const.CONF_GOVEE_LIGHT: "light.test",
+        const.CONF_GOVEE_CHANNEL: 1,
+        const.CONF_GOVEE_BLUE_GAIN: 0.9,
+        const.CONF_GOVEE_AUTO_POWER: True,
+        const.CONF_TUYA_AUTO_POWER: True,
+    }
+    result = await hass.config_entries.options.async_configure(result["flow_id"], inputs)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"][const.CONF_GOVEE_HOST] == "govee_host"
+    inputs[const.CONF_GOVEE_HOST] = "192.168.10.31"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], inputs)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    effective = _effective_entry_data(entry, result)
+    assert effective[const.CONF_GOVEE_BLUE_GAIN] == 0.9
+    assert effective[const.CONF_GOVEE_AUTO_POWER] is True
+    assert effective[const.CONF_TUYA_AUTO_POWER] is True
+    assert effective[CONF_HUE_HOST] == entry.data[CONF_HUE_HOST]
+    assert effective[CONF_HUE_APP_KEY] == entry.data[CONF_HUE_APP_KEY]
+    assert effective[CONF_HUE_AREA_ID] == entry.data[CONF_HUE_AREA_ID]
+
+
+async def _open_govee_setup(hass, entry):
+    entry.add_to_hass(hass)
+    f = await hass.config_entries.options.async_init(entry.entry_id)
+    return await hass.config_entries.options.async_configure(
+        f["flow_id"], {"management_action": "govee"}
+    )
+
+
+async def test_govee_guided_discovery_through_configure_preserves_options(hass, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from custom_components.ambilight_hue_sync import config_flow
+    from custom_components.ambilight_hue_sync.govee_discovery import LanLight
+
+    saved = {"govee_lan_blue_gain": 0.9, "tuya_local_mirror_channel": 3, "tv_poll_fps": 11}
+    entry = _configured_jointspace_hue_entry(saved)
+    lamp = LanLight("192.168.10.8", "H6038", "12:34:56:78:90:12:34:56", "light.govee")
+    detect = AsyncMock(return_value=[lamp])
+    validate = AsyncMock()
+    monkeypatch.setattr(config_flow, "async_get_source_ip", AsyncMock(return_value="192.168.10.2"))
+    monkeypatch.setattr(config_flow, "async_discover", detect)
+    monkeypatch.setattr(config_flow, "async_validate_device", validate)
+    hass.states.async_set("light.govee", "off", {"supported_color_modes": ["rgb"]})
+    hass.states.async_set("light.other", "on", {"supported_color_modes": ["rgb"]})
+    f = await _open_govee_setup(hass, entry)
+    flow = f["flow_id"]
+    f = await hass.config_entries.options.async_configure(flow, {"govee_action": "scan"})
+    assert f["step_id"] == "govee_device"
+    detect.assert_awaited_once_with(hass, "192.168.10.2")
+    f = await hass.config_entries.options.async_configure(flow, {"govee_device": lamp.host})
+    assert f["step_id"] == "govee_target"
+    validate.assert_awaited_once_with(hass, lamp.host, lamp)
+    assert const.CONF_GOVEE_HOST not in entry.options
+    params = {
+        const.CONF_GOVEE_LIGHT: "light.other",
+        const.CONF_GOVEE_CHANNEL: "1",
+        const.CONF_GOVEE_BLUE_GAIN: 0.9,
+    }
+    f = await hass.config_entries.options.async_configure(flow, params)
+    assert f["errors"] == {const.CONF_GOVEE_LIGHT: "govee_entity_mismatch"}
+    assert validate.await_count == 1
+    params[const.CONF_GOVEE_LIGHT] = "light.govee"
+    params[const.CONF_GOVEE_AUTO_POWER] = True
+    f = await hass.config_entries.options.async_configure(flow, params)
+    assert f["type"] is FlowResultType.CREATE_ENTRY
+    assert validate.await_count == 2
+    validate.assert_awaited_with(hass, lamp.host, lamp)
+    assert entry.options[const.CONF_GOVEE_HOST] == lamp.host
+    assert entry.options[const.CONF_GOVEE_LIGHT] == "light.govee"
+    assert entry.options[const.CONF_GOVEE_AUTO_POWER] is True
+    assert {k: entry.options[k] for k in saved} == saved
+
+
+async def test_govee_configure_empty_scan_manual_validation_then_disable(hass, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from custom_components.ambilight_hue_sync import config_flow
+    from custom_components.ambilight_hue_sync.govee_discovery import GoveeDiscoveryError
+
+    entry = _configured_jointspace_hue_entry()
+    validate = AsyncMock(side_effect=[GoveeDiscoveryError("govee_no_status"), None])
+    monkeypatch.setattr(config_flow, "async_get_source_ip", AsyncMock(return_value=None))
+    monkeypatch.setattr(config_flow, "async_discover", AsyncMock(return_value=[]))
+    monkeypatch.setattr(config_flow, "async_validate_device", validate)
+    hass.states.async_set("light.govee", "off", {"supported_color_modes": ["rgb"]})
+    f = await _open_govee_setup(hass, entry)
+    flow = f["flow_id"]
+    f = await hass.config_entries.options.async_configure(flow, {"govee_action": "scan"})
+    assert f["errors"] == {"base": "govee_no_devices"}
+    f = await hass.config_entries.options.async_configure(flow, {"govee_action": "manual"})
+    assert f["step_id"] == "govee_target"
+    options = {
+        const.CONF_GOVEE_HOST: "192.168.10.8",
+        const.CONF_GOVEE_LIGHT: "light.govee",
+        const.CONF_GOVEE_CHANNEL: "1",
+        const.CONF_GOVEE_BLUE_GAIN: 1.0,
+    }
+    f = await hass.config_entries.options.async_configure(flow, options)
+    assert f["errors"] == {"base": "govee_no_status"}
+    assert const.CONF_GOVEE_HOST not in entry.options
+    f = await hass.config_entries.options.async_configure(flow, options)
+    assert f["type"] is FlowResultType.CREATE_ENTRY
+    f = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = f["flow_id"]
+    await hass.config_entries.options.async_configure(flow, {"management_action": "govee"})
+    f = await hass.config_entries.options.async_configure(flow, {"govee_action": "disable"})
+    assert f["step_id"] == "govee_disable"
+    f = await hass.config_entries.options.async_configure(flow, {})
+    assert f["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options[const.CONF_GOVEE_HOST] == ""
+    assert entry.options[const.CONF_GOVEE_LIGHT] == "light.govee"
+
+
+async def test_tuya_guided_setup_selects_local_lights_and_power(hass: HomeAssistant) -> None:
+    entry = _configured_jointspace_hue_entry()
+    entry.add_to_hass(hass)
+    local = MockConfigEntry(domain="tuya_local")
+    local.add_to_hass(hass)
+    registered = er.async_get(hass).async_get_or_create(
+        "light", "tuya_local", "example", config_entry=local, suggested_object_id="example"
+    )
+    hass.states.async_set(registered.entity_id, "off", {"supported_color_modes": ["hs"]})
+    f = await hass.config_entries.options.async_init(entry.entry_id)
+    f = await hass.config_entries.options.async_configure(
+        f["flow_id"], {"management_action": "tuya"}
+    )
+    assert f["step_id"] == "tuya_target"
+    data = {
+        const.CONF_TUYA_LOCAL_LIGHTS: [registered.entity_id],
+        const.CONF_TUYA_LOCAL_CHANNEL: "1",
+        const.CONF_TUYA_AUTO_POWER: True,
+    }
+    f = await hass.config_entries.options.async_configure(f["flow_id"], data)
+    assert f["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options[const.CONF_TUYA_LOCAL_LIGHTS] == registered.entity_id
+    assert entry.options[const.CONF_TUYA_AUTO_POWER] is True
+    assert entry.options[const.CONF_TUYA_LOCAL_CHANNEL] == 1

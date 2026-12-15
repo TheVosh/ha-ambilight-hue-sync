@@ -15,6 +15,7 @@ TO_REDACT = frozenset(
         "initial_users",
         "hue_app_key",
         "hue_client_key",
+        "govee_lan_host",
         "tv_username",
         "tv_password",
         "username",

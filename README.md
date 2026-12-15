@@ -30,6 +30,7 @@ setups, but they are secondary to the JointSpace → physical Hue Bridge path.
 - Reads live Ambilight colors from `/ambilight/measured` with authenticated JointSpace requests.
 - Discovers the TV's actual edge layout from `/ambilight/topology`.
 - Streams natively to a selected physical Hue Entertainment Area.
+- Optionally mirrors selected Hue positions to Govee LAN and Tuya Local lights, with guided configuration and independent sync-start power options.
 - Maps every Hue channel automatically or to an explicit TV-relative position.
 - Provides a compact **Ambilight Hue Sync** light entity for power and intensity.
 - Works with Home Assistant's HomeKit Bridge as one power-and-brightness accessory.
@@ -255,3 +256,17 @@ issue. Report problems at
 ## License
 
 MIT. See [LICENSE](LICENSE). The original copyright and license notice remain preserved.
+
+### Govee TV mirroring over the local network
+
+With **Philips JointSpace** input and a configured **physical Hue Entertainment Area**, open the integration's **Configure → Govee LAN**. In the Govee Home app, enable **LAN Control** for the target light and turn it on. Choose **Find devices on local network**, select the model/IP that matches your device, then select the same physical lamp's color-capable Home Assistant entity and an existing Hue position as its TV color source. If Home Assistant's built-in **Govee lights local** integration already knows the device, its results and matching entity are reused. The wizard also reuses matched LAN devices from the supported community Govee Cloud Integration (currently tested with version 2026.8.6), including a read-only status check through that integration’s existing LAN listener.
+
+If discovery cannot cross your network/VLAN, choose **Enter IP address manually**. Use the private IPv4 address from your router. Setup checks the lamp's LAN status without turning it on or changing its color. A DHCP reservation prevents the address from changing later. With a separate LAN listener, UDP 4001–4003 must be reachable and UDP 4002 must not be held by another process on Home Assistant. No Govee account or cloud API is used for TV color updates.
+
+This feature controls **one Govee controller** as one color; it does not offer segment streaming. The linked entity is used for existing on/off state and static-scene restoration, so select the exact same physical lamp. The blue gain defaults to **1.0** (unchanged); **0.9** is a modestly warmer result. Use **Disable mirroring** to remove only Govee from TV sync. Existing manual settings remain valid and can still be accessed under **Performance**. Philips Hue output and the original Home Assistant or Apple Home scene definitions are unchanged.
+
+### Tuya Local TV mirroring and automatic power
+
+For the same JointSpace-to-Hue configuration, install Tuya Local and configure up to three color-capable light entities. Under **Configure → Tuya Local**, select the light entities and the Hue TV colour position they should mirror. Clear the selection to disable it. The original advanced settings remain available under **Performance**. Tuya cloud entities are not accepted. Color updates are coalesced and use the local integration; brightness is set to 100% during synchronization.
+
+Enable **Turn on Govee when sync starts** or **Turn on Tuya lights when sync starts** independently. Both options default to off for backward compatibility. If enabled, off lights turn on once after the native Hue session connects; no periodic power commands are sent. Manual off is respected until the next session. Current static color and brightness are restored when streaming ends unless changed manually; the auto-power option does not force the lights off at stream end. Use your normal room-off scene as before.

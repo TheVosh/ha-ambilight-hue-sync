@@ -10,6 +10,10 @@ testpaths = [
     "tests/test_e2e.py",
     "tests/test_integration.py",
     "tests/test_jointspace.py",
+    "tests/test_govee.py",
+    "tests/test_govee_discovery.py",
+    "tests/test_tuya_output.py",
+    "tests/test_auto_power.py",
     "tests/test_translations.py",
 ]
 

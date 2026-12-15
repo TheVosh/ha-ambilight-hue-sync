@@ -63,8 +63,25 @@
           "input_mode": "TV input mode"
         }
       },
-      "jointspace": {"title": "Philips TV", "description": "Enter the JointSpace HTTPS API credentials.", "data": {"tv_host": "TV host", "tv_username": "Username", "tv_password": "Password", "tv_api_version": "API version", "tv_port": "Port", "tv_verify_ssl": "Verify TLS certificate"}},
-      "jointspace_mapping": {"title": "Map Hue channel", "description": "{name} (channel {channel_id}, Hue position {position}): choose its TV-relative location.", "data": {"tv_mapping": "TV mapping"}},
+      "jointspace": {
+        "title": "Philips TV",
+        "description": "Enter the JointSpace HTTPS API credentials.",
+        "data": {
+          "tv_host": "TV host",
+          "tv_username": "Username",
+          "tv_password": "Password",
+          "tv_api_version": "API version",
+          "tv_port": "Port",
+          "tv_verify_ssl": "Verify TLS certificate"
+        }
+      },
+      "jointspace_mapping": {
+        "title": "Map Hue channel",
+        "description": "{name} (channel {channel_id}, Hue position {position}): choose its TV-relative location.",
+        "data": {
+          "tv_mapping": "TV mapping"
+        }
+      },
       "hue_host": {
         "title": "Philips Hue Bridge",
         "description": "Enter the local IP address or hostname of your physical Hue Bridge.",
@@ -72,7 +89,13 @@
           "hue_host": "Hue Bridge"
         }
       },
-      "hue_bridge": {"title": "Home Assistant Hue Bridge", "description": "Choose a Hue Bridge already configured in Home Assistant.", "data": {"ha_hue_bridge": "Hue Bridge"}},
+      "hue_bridge": {
+        "title": "Home Assistant Hue Bridge",
+        "description": "Choose a Hue Bridge already configured in Home Assistant.",
+        "data": {
+          "ha_hue_bridge": "Hue Bridge"
+        }
+      },
       "hue_pair": {
         "title": "Pair Hue Bridge",
         "description": "Press the link button on your Hue Bridge, then select Submit. Waiting for Hue Bridge authorization."
@@ -94,16 +117,19 @@
       },
       "not_paired": {
         "title": "Pairing timed out",
-        "description": "Your TV did not pair within 60 seconds. The bridge will start without a paired TV \u2014 you can pair later from the integration's Configure menu."
-      }
-      ,"hue_options": {
+        "description": "Your TV did not pair within 60 seconds. The bridge will start without a paired TV — you can pair later from the integration's Configure menu."
+      },
+      "hue_options": {
         "title": "Philips Hue Bridge",
         "description": "Change the physical Hue Bridge or Entertainment Area.",
-        "data": {"hue_host": "Hue Bridge", "hue_area_id": "Entertainment Area"}
+        "data": {
+          "hue_host": "Hue Bridge",
+          "hue_area_id": "Entertainment Area"
+        }
       }
     },
     "progress": {
-      "waiting_for_tv": "Waiting for your TV to pair\u2026"
+      "waiting_for_tv": "Waiting for your TV to pair…"
     },
     "abort": {
       "migration_source_unavailable": "The original Ambilight Hue Sync 1.x entry must exist and be disabled.",
@@ -114,8 +140,8 @@
       "invalid_host": "Enter a Hue Bridge host.",
       "hue_pairing_failed": "Hue Bridge pairing failed. Check that its link button was pressed.",
       "hue_unreachable": "Hue Bridge unreachable.",
-      "no_entertainment_areas": "No Entertainment Areas found."
-      ,"cannot_connect": "Cannot connect to the Philips TV.",
+      "no_entertainment_areas": "No Entertainment Areas found.",
+      "cannot_connect": "Cannot connect to the Philips TV.",
       "invalid_auth": "TV username or password was rejected.",
       "timeout": "The Philips TV did not respond in time.",
       "tls_error": "The Philips TV TLS certificate could not be verified.",
@@ -131,6 +157,35 @@
   },
   "options": {
     "step": {
+      "govee_setup": {
+        "title": "Govee LAN setup",
+        "description": "Turn on LAN Control in the Govee Home app first. Discovery uses only the local network and does not change any lights.",
+        "data": {
+          "govee_action": "Setup method"
+        }
+      },
+      "govee_device": {
+        "title": "Choose a Govee device",
+        "description": "Match the model and IP address to your light. Choose manually if your device is on a different network.",
+        "data": {
+          "govee_device": "Govee device"
+        }
+      },
+      "govee_target": {
+        "title": "Assign the Govee light",
+        "description": "Device: {device}. Choose the Home Assistant light that represents this same physical lamp and the Hue position to mirror. Enable automatic power to turn the lamp on at session start. One controller gets one color; segments are not controlled.",
+        "data": {
+          "govee_lan_host": "Govee LAN IPv4 address",
+          "govee_lan_light": "Matching Home Assistant light",
+          "govee_lan_channel": "TV color position from Hue",
+          "govee_lan_blue_gain": "Blue gain (1.0 is unchanged; 0.9 is slightly warmer)",
+          "govee_auto_power_on_sync": "Turn on Govee when sync starts"
+        }
+      },
+      "govee_disable": {
+        "title": "Disable Govee mirroring",
+        "description": "This stops Govee TV mirroring. The Hue lights, Home Assistant light entity and scenes are unchanged."
+      },
       "init": {
         "title": "Ambilight Hue Sync",
         "description": "TV: {tv_host}\nHue Bridge: {hue_status} ({hue_host})\nEntertainment Area: {area}\nChannels: {channels}\n\nChoose what you want to manage. Your saved connections are never changed until you save an edit.",
@@ -145,16 +200,73 @@
         "data_description": {
           "pair_now": "Opens a 60-second pairing window after saving.",
           "bind_ip": "Leave blank to use the auto-detected HA host IP. Set to a secondary IP address (e.g. a macvlan interface) to bind the bridge's HTTP and DTLS servers to that address only, freeing port 80 on the primary IP for Traefik or Nginx.",
-          "http_mode": "Where the Hue REST API is served. Automatic: uses Home Assistant's own web server when it listens on port 80 without HTTPS (Settings \u2192 System \u2192 Network, HA 2026.8+), otherwise a standalone server on port 80. Change only if the automatic choice is wrong."
+          "http_mode": "Where the Hue REST API is served. Automatic: uses Home Assistant's own web server when it listens on port 80 without HTTPS (Settings → System → Network, HA 2026.8+), otherwise a standalone server on port 80. Change only if the automatic choice is wrong."
         }
       },
-      "jointspace_options": {"title": "TV and Ambilight connection", "description": "Update your Philips TV connection. Leave the password blank to keep the current password.", "data": {"tv_host": "TV address", "tv_username": "TV username", "tv_password": "TV password", "tv_api_version": "TV API version", "tv_port": "TV API port", "tv_verify_ssl": "Verify the TV certificate"}},
-      "hue_manage": {"title": "Philips Hue Bridge", "description": "Hue Bridge: {host}\nEntertainment Area: {area}\n{result}\n\nTesting the connection does not request new authorization.", "data": {"hue_action": "Hue Bridge action"}},
-      "performance": {"title": "Performance and colour", "description": "Tune responsiveness and colour intensity. These settings do not change your TV or Hue connection.", "data": {"tv_poll_fps": "Ambilight updates per second", "brightness_multiplier": "Brightness multiplier", "saturation_multiplier": "Colour saturation multiplier", "tv_inactivity_timeout": "Stop after no Ambilight data (seconds)", "reverse_left": "Reverse left edge", "reverse_right": "Reverse right edge", "reverse_top": "Reverse top edge", "reverse_bottom": "Reverse bottom edge"}},
-      "hue_setup_bridge": {"title": "Set up Philips Hue Bridge", "description": "Choose an existing Home Assistant Hue Bridge or enter another bridge.", "data": {"ha_hue_bridge": "Hue Bridge"}},
-      "hue_setup_host": {"title": "Philips Hue Bridge", "data": {"hue_host": "Hue Bridge"}},
-      "hue_setup_pair": {"title": "Authorize Hue Entertainment", "description": "Press the physical link button on your Hue Bridge, then select Submit."},
-      "hue_setup_area": {"title": "Entertainment Area", "data": {"hue_area_id": "Entertainment Area"}},
+      "jointspace_options": {
+        "title": "TV and Ambilight connection",
+        "description": "Update your Philips TV connection. Leave the password blank to keep the current password.",
+        "data": {
+          "tv_host": "TV address",
+          "tv_username": "TV username",
+          "tv_password": "TV password",
+          "tv_api_version": "TV API version",
+          "tv_port": "TV API port",
+          "tv_verify_ssl": "Verify the TV certificate"
+        }
+      },
+      "hue_manage": {
+        "title": "Philips Hue Bridge",
+        "description": "Hue Bridge: {host}\nEntertainment Area: {area}\n{result}\n\nTesting the connection does not request new authorization.",
+        "data": {
+          "hue_action": "Hue Bridge action"
+        }
+      },
+      "performance": {
+        "title": "Performance and colour",
+        "description": "Tune responsiveness and colour intensity. These settings do not change your TV or Hue connection.",
+        "data": {
+          "govee_lan_blue_gain": "Govee blue gain (1.0 = unchanged)",
+          "tuya_local_mirror_lights": "Tuya Local light entity IDs (comma-separated; blank disables)",
+          "tuya_local_mirror_channel": "Hue channel to mirror for Tuya Local (1-based order)",
+          "govee_lan_host": "Experimental Govee LAN IPv4 address (blank disables)",
+          "govee_lan_light": "Govee Home Assistant light entity ID",
+          "govee_lan_channel": "Hue area channel to mirror (1-based order)",
+          "tv_poll_fps": "Ambilight updates per second",
+          "brightness_multiplier": "Brightness multiplier",
+          "saturation_multiplier": "Colour saturation multiplier",
+          "tv_inactivity_timeout": "Stop after no Ambilight data (seconds)",
+          "reverse_left": "Reverse left edge",
+          "reverse_right": "Reverse right edge",
+          "reverse_top": "Reverse top edge",
+          "reverse_bottom": "Reverse bottom edge",
+          "govee_auto_power_on_sync": "Turn on Govee when sync starts",
+          "tuya_auto_power_on_sync": "Turn on Tuya lights when sync starts"
+        }
+      },
+      "hue_setup_bridge": {
+        "title": "Set up Philips Hue Bridge",
+        "description": "Choose an existing Home Assistant Hue Bridge or enter another bridge.",
+        "data": {
+          "ha_hue_bridge": "Hue Bridge"
+        }
+      },
+      "hue_setup_host": {
+        "title": "Philips Hue Bridge",
+        "data": {
+          "hue_host": "Hue Bridge"
+        }
+      },
+      "hue_setup_pair": {
+        "title": "Authorize Hue Entertainment",
+        "description": "Press the physical link button on your Hue Bridge, then select Submit."
+      },
+      "hue_setup_area": {
+        "title": "Entertainment Area",
+        "data": {
+          "hue_area_id": "Entertainment Area"
+        }
+      },
       "pairing": {
         "title": "Pair your TV",
         "description": "Open Ambilight Sync settings on your TV now. The pairing window is open for 60 seconds."
@@ -163,12 +275,37 @@
         "title": "Pairing timed out",
         "description": "Your TV did not pair within 60 seconds. You can try again from Configure."
       },
-      "jointspace_mapping_options": {"title": "Map Hue channel", "description": "{name} (channel {channel_id}, Hue position {position}): choose its TV-relative location.", "data": {"tv_mapping": "TV mapping"}}
+      "jointspace_mapping_options": {
+        "title": "Map Hue channel",
+        "description": "{name} (channel {channel_id}, Hue position {position}): choose its TV-relative location.",
+        "data": {
+          "tv_mapping": "TV mapping"
+        }
+      },
+      "tuya_target": {
+        "title": "Configure Tuya Local",
+        "description": "Select up to three colour-capable Tuya Local lights and a TV zone. An empty selection disables mirroring.",
+        "data": {
+          "tuya_local_mirror_lights": "Tuya Local lights",
+          "tuya_local_mirror_channel": "Hue TV colour position",
+          "tuya_auto_power_on_sync": "Turn on when sync starts"
+        }
+      }
     },
     "progress": {
-      "waiting_for_tv": "Waiting for your TV to pair\u2026"
+      "waiting_for_tv": "Waiting for your TV to pair…"
     },
     "error": {
+      "govee_no_devices": "No Govee lights replied. Check LAN Control, power and whether both devices are on the same network, or enter the IP manually.",
+      "govee_no_status": "The light did not answer a read-only LAN status request. Check the IP and LAN Control. Nothing was saved.",
+      "govee_network_error": "Home Assistant could not use the local network for discovery. Check local network access and try again.",
+      "govee_port_busy": "UDP port 4002 is in use and no compatible Govee integration has found this device. Enable LAN Control and wait for the other integration to discover it, or free the port and try again.",
+      "govee_no_channels": "Configure a physical Hue Entertainment Area first.",
+      "govee_color_light": "Choose a color-capable Home Assistant light for the same physical device.",
+      "govee_entity_mismatch": "Select the Home Assistant light already linked to this Govee device.",
+      "govee_host": "Enter a private IPv4 address.",
+      "govee_light": "Enter a light entity ID.",
+      "govee_channel": "Choose an existing Hue area channel by its position (starting at 1).",
       "invalid_ip": "Not a valid IPv4 address",
       "invalid_host": "Enter a Hue Bridge host.",
       "hue_unreachable": "Hue Bridge unreachable.",
@@ -178,17 +315,33 @@
       "registration_rejected": "Hue Bridge registration was rejected. Try the link button again.",
       "malformed_registration_response": "Hue Bridge returned an invalid registration response.",
       "invalid_generated_credentials": "Hue Bridge rejected the newly generated credentials.",
-      "entertainment_api_initialization_failed": "Could not initialize the Hue Entertainment API."
+      "entertainment_api_initialization_failed": "Could not initialize the Hue Entertainment API.",
+      "tuya_local_lights": "Select up to three registered colour-capable Tuya Local lights."
+    },
+    "abort": {
+      "govee_no_channels": "Configure a physical Hue Entertainment Area first."
     }
   },
   "selector": {
+    "govee_action": {
+      "options": {
+        "scan": "Find devices on local network",
+        "manual": "Enter IP address manually",
+        "disable": "Disable mirroring"
+      }
+    },
     "output_backend": {
       "options": {
         "home_assistant": "Home Assistant / ZHA lights",
         "hue_bridge": "Philips Hue Bridge"
       }
     },
-    "input_mode": {"options": {"legacy_huestream": "Legacy Ambilight+Hue pairing", "philips_jointspace": "Philips JointSpace Ambilight API"}},
+    "input_mode": {
+      "options": {
+        "legacy_huestream": "Legacy Ambilight+Hue pairing",
+        "philips_jointspace": "Philips JointSpace Ambilight API"
+      }
+    },
     "http_mode": {
       "options": {
         "auto": "Automatic (recommended)",

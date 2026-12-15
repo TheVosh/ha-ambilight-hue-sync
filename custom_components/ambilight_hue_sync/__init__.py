@@ -8,6 +8,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any, cast
 from urllib.parse import urlparse
 
 import voluptuous as vol
@@ -39,6 +40,11 @@ from .const import (
     CONF_BRIDGE_ID,
     CONF_BRIGHTNESS_MULTIPLIER,
     CONF_ENTERTAINMENT_PORT,
+    CONF_GOVEE_AUTO_POWER,
+    CONF_GOVEE_BLUE_GAIN,
+    CONF_GOVEE_CHANNEL,
+    CONF_GOVEE_HOST,
+    CONF_GOVEE_LIGHT,
     CONF_HTTP_MODE,
     CONF_HUE_APP_KEY,
     CONF_HUE_AREA_CHANNELS,
@@ -55,6 +61,9 @@ from .const import (
     CONF_REVERSE_TOP,
     CONF_SATURATION_MULTIPLIER,
     CONF_STREAM_FPS,
+    CONF_TUYA_AUTO_POWER,
+    CONF_TUYA_LOCAL_CHANNEL,
+    CONF_TUYA_LOCAL_LIGHTS,
     CONF_TV_API_VERSION,
     CONF_TV_CHANNEL_MAPPINGS,
     CONF_TV_HOST,
@@ -85,6 +94,7 @@ from .control import SyncController
 from .discovery import HueBridgeDiscovery
 from .dtls_psk import DTLSPSKServer
 from .entertainment import EntertainmentEngine, FrameMailbox, LightMapping
+from .govee import GoveeLanMirror, valid_host
 from .ha_http import async_get_http_host, resolve_use_ha_http
 from .hue_api import HueAPIServer
 from .jointspace import PhilipsJointSpaceSource
@@ -94,6 +104,7 @@ from .migration import (
     async_legacy_entry,
     async_move_legacy_registry,
 )
+from .tuya_output import TuyaLocalMirror, local_tuya_lights
 from .user_store import UserStore
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.LIGHT, Platform.SENSOR]
@@ -157,9 +168,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             entry.runtime_data.api_server.clear_entertainment()
             await entry.runtime_data.engine.async_release(call.data[ATTR_SECONDS])
 
-    hass.services.async_register(DOMAIN, SERVICE_PAUSE, _async_handle_pause, _SECONDS_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, SERVICE_PAUSE, _async_handle_pause, cast(Any, _SECONDS_SCHEMA)
+    )
     hass.services.async_register(DOMAIN, SERVICE_RESUME, _async_handle_resume)
-    hass.services.async_register(DOMAIN, SERVICE_RELEASE, _async_handle_release, _SECONDS_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, SERVICE_RELEASE, _async_handle_release, cast(Any, _SECONDS_SCHEMA)
+    )
     return True
 
 
@@ -288,6 +303,47 @@ async def async_setup_entry(hass: HomeAssistant, entry: HueEntertainmentConfigEn
         )
     else:
         backend = HomeAssistantLightBackend(engine)
+
+    govee_host = entry.options.get(CONF_GOVEE_HOST, "")
+    govee_light = entry.options.get(CONF_GOVEE_LIGHT, "")
+    govee_channel = entry.options.get(CONF_GOVEE_CHANNEL, 1)
+    if (
+        backend_name == BACKEND_HUE
+        and output_configured
+        and input_mode == INPUT_PHILIPS_JOINTSPACE
+        and govee_host
+        and valid_host(govee_host)
+        and govee_light.startswith("light.")
+        and govee_channel in range(1, len(area_channels) + 1)
+    ):
+        backend = GoveeLanMirror(
+            backend,
+            hass,
+            govee_host,
+            govee_light,
+            govee_channel,
+            suppressed=lambda: engine.output_suppressed,
+            blue_gain=float(entry.options.get(CONF_GOVEE_BLUE_GAIN, 1.0)),
+            auto_power=bool(entry.options.get(CONF_GOVEE_AUTO_POWER, False)),
+        )
+
+    tuya_lights = local_tuya_lights(hass, entry.options.get(CONF_TUYA_LOCAL_LIGHTS, ""))
+    tuya_channel = entry.options.get(CONF_TUYA_LOCAL_CHANNEL, 1)
+    if (
+        backend_name == BACKEND_HUE
+        and output_configured
+        and input_mode == INPUT_PHILIPS_JOINTSPACE
+        and tuya_lights
+        and tuya_channel in range(1, len(area_channels) + 1)
+    ):
+        backend = TuyaLocalMirror(
+            backend,
+            hass,
+            tuya_lights,
+            tuya_channel,
+            lambda: engine.output_suppressed,
+            auto_power=bool(entry.options.get(CONF_TUYA_AUTO_POWER, False)),
+        )
 
     control_store: Store[dict[str, object]] = Store(
         hass, version=1, key=f"{DOMAIN}.{entry.entry_id}.sync_control"

@@ -13,6 +13,7 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+import pytest_asyncio
 
 from tests.engine_harness import (
     EntertainmentEngine,
@@ -50,6 +51,9 @@ class _FakeTask:
         raise asyncio.CancelledError
 
 
+_live_engines = []
+
+
 def _make_live_engine(channels: int = 2, notify=None):
     """Engine on a real loop; hass.services.async_call is an AsyncMock, and
     hass.async_create_task really runs the coroutine on the current loop so
@@ -60,13 +64,23 @@ def _make_live_engine(channels: int = 2, notify=None):
     hass.services.async_call = AsyncMock()
     hass.states.get = MagicMock(return_value=MagicMock(state="on"))
     mappings = [LightMapping(channel_id=i, entity_id=f"light.test_{i}") for i in range(channels)]
-    return EntertainmentEngine(hass, mappings, notify=notify), hass
+    engine = EntertainmentEngine(hass, mappings, notify=notify)
+    _live_engines.append(engine)
+    return engine, hass
 
 
-@pytest.fixture(autouse=True)
-def _clear_scheduled_calls():
+@pytest_asyncio.fixture(autouse=True)
+async def _clear_scheduled_calls():
     scheduled_calls.clear()
     yield
+    for engine in _live_engines:
+        engine._cancel_pause()
+        engine._cancel_release()
+        task = engine._drain_task
+        if isinstance(task, asyncio.Task) and not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+    _live_engines.clear()
     scheduled_calls.clear()
 
 

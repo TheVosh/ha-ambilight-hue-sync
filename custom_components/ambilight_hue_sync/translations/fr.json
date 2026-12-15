@@ -63,8 +63,25 @@
           "input_mode": "Mode d’entrée TV"
         }
       },
-      "jointspace": {"title": "Téléviseur Philips", "description": "Saisissez les identifiants de l’API HTTPS JointSpace.", "data": {"tv_host": "Hôte TV", "tv_username": "Nom d’utilisateur", "tv_password": "Mot de passe", "tv_api_version": "Version API", "tv_port": "Port", "tv_verify_ssl": "Vérifier le certificat TLS"}},
-      "jointspace_mapping": {"title": "Mapper le canal Hue", "description": "{name} (canal {channel_id}, position Hue {position}) : choisissez sa position relative au téléviseur.", "data": {"tv_mapping": "Mappage TV"}},
+      "jointspace": {
+        "title": "Téléviseur Philips",
+        "description": "Saisissez les identifiants de l’API HTTPS JointSpace.",
+        "data": {
+          "tv_host": "Hôte TV",
+          "tv_username": "Nom d’utilisateur",
+          "tv_password": "Mot de passe",
+          "tv_api_version": "Version API",
+          "tv_port": "Port",
+          "tv_verify_ssl": "Vérifier le certificat TLS"
+        }
+      },
+      "jointspace_mapping": {
+        "title": "Mapper le canal Hue",
+        "description": "{name} (canal {channel_id}, position Hue {position}) : choisissez sa position relative au téléviseur.",
+        "data": {
+          "tv_mapping": "Mappage TV"
+        }
+      },
       "hue_host": {
         "title": "Philips Hue Bridge",
         "description": "Enter the local IP address or hostname of your physical Hue Bridge.",
@@ -72,7 +89,13 @@
           "hue_host": "Hue Bridge"
         }
       },
-      "hue_bridge": {"title": "Pont Hue Home Assistant", "description": "Choisissez un pont Hue déjà configuré dans Home Assistant.", "data": {"ha_hue_bridge": "Pont Hue"}},
+      "hue_bridge": {
+        "title": "Pont Hue Home Assistant",
+        "description": "Choisissez un pont Hue déjà configuré dans Home Assistant.",
+        "data": {
+          "ha_hue_bridge": "Pont Hue"
+        }
+      },
       "hue_pair": {
         "title": "Pair Hue Bridge",
         "description": "Press the link button on your Hue Bridge, then select Submit. Waiting for Hue Bridge authorization."
@@ -95,11 +118,14 @@
       "not_paired": {
         "title": "Délai d'association dépassé",
         "description": "Votre téléviseur ne s'est pas associé dans le temps imparti. Le pont va démarrer sans téléviseur associé — vous pourrez relancer l'association plus tard depuis le menu de configuration de l'intégration."
-      }
-      ,"hue_options": {
+      },
+      "hue_options": {
         "title": "Philips Hue Bridge",
         "description": "Modifier le pont Hue physique ou la zone de divertissement.",
-        "data": {"hue_host": "Pont Hue", "hue_area_id": "Zone de divertissement"}
+        "data": {
+          "hue_host": "Pont Hue",
+          "hue_area_id": "Zone de divertissement"
+        }
       }
     },
     "progress": {
@@ -131,6 +157,35 @@
   },
   "options": {
     "step": {
+      "govee_setup": {
+        "title": "Configuration Govee LAN",
+        "description": "Activez d’abord LAN Control dans Govee Home. La recherche est locale et ne modifie aucun éclairage.",
+        "data": {
+          "govee_action": "Méthode de configuration"
+        }
+      },
+      "govee_device": {
+        "title": "Choisir un appareil Govee",
+        "description": "Vérifiez le modèle et l’adresse IP. Pour un autre réseau, saisissez l’adresse manuellement.",
+        "data": {
+          "govee_device": "Appareil Govee"
+        }
+      },
+      "govee_target": {
+        "title": "Associer la lumière Govee",
+        "description": "Appareil : {device}. Sélectionnez l’entité Home Assistant correspondant à cette même lampe et la zone Hue à reproduire. Vous pouvez activer l’allumage automatique au démarrage. Une couleur par contrôleur, sans segments.",
+        "data": {
+          "govee_lan_host": "Adresse IPv4 locale de Govee",
+          "govee_lan_light": "Lumière Home Assistant correspondante",
+          "govee_lan_channel": "Zone de couleur TV depuis Hue",
+          "govee_lan_blue_gain": "Gain du bleu (1,0 sans changement, 0,9 plus chaud)",
+          "govee_auto_power_on_sync": "Allumer Govee au démarrage de la synchronisation"
+        }
+      },
+      "govee_disable": {
+        "title": "Désactiver la synchronisation Govee",
+        "description": "La synchronisation Govee s’arrête sans modifier Hue, les entités ni les scènes."
+      },
       "init": {
         "title": "Ambilight Hue Sync",
         "description": "TV : {tv_host}\nPont Hue : {hue_status} ({hue_host})\nZone de divertissement : {area}\nCanaux : {channels}\n\nChoisissez ce que vous souhaitez gérer. Vos connexions enregistrées ne changent pas avant l’enregistrement d’une modification.",
@@ -148,13 +203,70 @@
           "http_mode": "Où l'API REST Hue est servie. Automatique : utilise le serveur web de Home Assistant lorsqu'il écoute sur le port 80 sans HTTPS (Paramètres → Système → Réseau, HA 2026.8+), sinon un serveur autonome sur le port 80. Ne changer que si le choix automatique est incorrect."
         }
       },
-      "jointspace_options": {"title": "Connexion TV et Ambilight", "description": "Mettez à jour la connexion du téléviseur Philips. Laissez le mot de passe vide pour le conserver.", "data": {"tv_host": "Adresse du téléviseur", "tv_username": "Nom d’utilisateur TV", "tv_password": "Mot de passe TV", "tv_api_version": "Version de l’API TV", "tv_port": "Port de l’API TV", "tv_verify_ssl": "Vérifier le certificat TV"}},
-      "hue_manage": {"title": "Pont Philips Hue", "description": "Pont Hue : {host}\nZone de divertissement : {area}\n{result}\n\nLe test de connexion ne demande pas de nouvelle autorisation.", "data": {"hue_action": "Action du pont Hue"}},
-      "performance": {"title": "Performances et couleur", "description": "Réglez la réactivité et l’intensité des couleurs. Ces réglages ne modifient pas vos connexions TV ou Hue.", "data": {"tv_poll_fps": "Mises à jour Ambilight par seconde", "brightness_multiplier": "Multiplicateur de luminosité", "saturation_multiplier": "Multiplicateur de saturation", "tv_inactivity_timeout": "Arrêter après absence de données Ambilight (secondes)", "reverse_left": "Inverser le bord gauche", "reverse_right": "Inverser le bord droit", "reverse_top": "Inverser le bord supérieur", "reverse_bottom": "Inverser le bord inférieur"}},
-      "hue_setup_bridge": {"title": "Configurer le pont Philips Hue", "description": "Choisissez un pont Hue Home Assistant existant ou saisissez un autre pont.", "data": {"ha_hue_bridge": "Pont Hue"}},
-      "hue_setup_host": {"title": "Pont Philips Hue", "data": {"hue_host": "Pont Hue"}},
-      "hue_setup_pair": {"title": "Autoriser Hue Entertainment", "description": "Appuyez sur le bouton physique du pont Hue, puis sélectionnez Soumettre."},
-      "hue_setup_area": {"title": "Zone de divertissement", "data": {"hue_area_id": "Zone de divertissement"}},
+      "jointspace_options": {
+        "title": "Connexion TV et Ambilight",
+        "description": "Mettez à jour la connexion du téléviseur Philips. Laissez le mot de passe vide pour le conserver.",
+        "data": {
+          "tv_host": "Adresse du téléviseur",
+          "tv_username": "Nom d’utilisateur TV",
+          "tv_password": "Mot de passe TV",
+          "tv_api_version": "Version de l’API TV",
+          "tv_port": "Port de l’API TV",
+          "tv_verify_ssl": "Vérifier le certificat TV"
+        }
+      },
+      "hue_manage": {
+        "title": "Pont Philips Hue",
+        "description": "Pont Hue : {host}\nZone de divertissement : {area}\n{result}\n\nLe test de connexion ne demande pas de nouvelle autorisation.",
+        "data": {
+          "hue_action": "Action du pont Hue"
+        }
+      },
+      "performance": {
+        "title": "Performances et couleur",
+        "description": "Réglez la réactivité et l’intensité des couleurs. Ces réglages ne modifient pas vos connexions TV ou Hue.",
+        "data": {
+          "govee_lan_blue_gain": "Gain du bleu Govee (1,0 = inchangé)",
+          "tuya_local_mirror_lights": "Lumières Tuya Local (séparées par des virgules)",
+          "tuya_local_mirror_channel": "Canal Hue pour Tuya Local",
+          "govee_lan_host": "Experimental Govee LAN IPv4 address (blank disables)",
+          "govee_lan_light": "Entité de lumière Govee (Home Assistant)",
+          "govee_lan_channel": "Hue area channel to mirror (1-based order)",
+          "tv_poll_fps": "Mises à jour Ambilight par seconde",
+          "brightness_multiplier": "Multiplicateur de luminosité",
+          "saturation_multiplier": "Multiplicateur de saturation",
+          "tv_inactivity_timeout": "Arrêter après absence de données Ambilight (secondes)",
+          "reverse_left": "Inverser le bord gauche",
+          "reverse_right": "Inverser le bord droit",
+          "reverse_top": "Inverser le bord supérieur",
+          "reverse_bottom": "Inverser le bord inférieur",
+          "govee_auto_power_on_sync": "Allumer Govee au démarrage de la synchronisation",
+          "tuya_auto_power_on_sync": "Allumer les lampes Tuya au démarrage de la synchronisation"
+        }
+      },
+      "hue_setup_bridge": {
+        "title": "Configurer le pont Philips Hue",
+        "description": "Choisissez un pont Hue Home Assistant existant ou saisissez un autre pont.",
+        "data": {
+          "ha_hue_bridge": "Pont Hue"
+        }
+      },
+      "hue_setup_host": {
+        "title": "Pont Philips Hue",
+        "data": {
+          "hue_host": "Pont Hue"
+        }
+      },
+      "hue_setup_pair": {
+        "title": "Autoriser Hue Entertainment",
+        "description": "Appuyez sur le bouton physique du pont Hue, puis sélectionnez Soumettre."
+      },
+      "hue_setup_area": {
+        "title": "Zone de divertissement",
+        "data": {
+          "hue_area_id": "Zone de divertissement"
+        }
+      },
       "pairing": {
         "title": "Associer votre téléviseur",
         "description": "Ouvrez les paramètres Ambilight Sync de votre téléviseur maintenant. La fenêtre d'association reste ouverte pendant 60 secondes."
@@ -163,12 +275,37 @@
         "title": "Délai d'association dépassé",
         "description": "Votre téléviseur ne s'est pas associé dans le temps imparti. Vous pouvez réessayer depuis le menu de configuration."
       },
-      "jointspace_mapping_options": {"title": "Mapper le canal Hue", "description": "{name} (canal {channel_id}, position Hue {position}) : choisissez sa position relative au téléviseur.", "data": {"tv_mapping": "Mappage TV"}}
+      "jointspace_mapping_options": {
+        "title": "Mapper le canal Hue",
+        "description": "{name} (canal {channel_id}, position Hue {position}) : choisissez sa position relative au téléviseur.",
+        "data": {
+          "tv_mapping": "Mappage TV"
+        }
+      },
+      "tuya_target": {
+        "title": "Configurer Tuya Local",
+        "description": "Choisissez jusqu’à trois lampes couleur Tuya Local et une position TV. Une sélection vide désactive la synchronisation.",
+        "data": {
+          "tuya_local_mirror_lights": "Lampes Tuya Local",
+          "tuya_local_mirror_channel": "Position couleur Hue",
+          "tuya_auto_power_on_sync": "Allumer au début de la synchronisation"
+        }
+      }
     },
     "progress": {
       "waiting_for_tv": "En attente de l'association de votre téléviseur…"
     },
     "error": {
+      "govee_no_devices": "Aucun appareil Govee trouvé. Vérifiez le réseau local, LAN Control et l’alimentation, ou saisissez l’adresse IP.",
+      "govee_no_status": "Aucune réponse à la lecture de l’état. Vérifiez l’adresse IP et LAN Control. Rien n’a été enregistré.",
+      "govee_network_error": "Home Assistant ne peut pas accéder au réseau local. Vérifiez son accès puis réessayez.",
+      "govee_port_busy": "Le port UDP 4002 est occupé et aucune intégration Govee compatible n’a détecté cet appareil. Activez LAN Control et attendez la détection, ou libérez le port.",
+      "govee_no_channels": "Configurez d’abord une zone de loisirs Hue physique.",
+      "govee_color_light": "Sélectionnez une lumière couleur correspondant au même appareil.",
+      "govee_entity_mismatch": "Sélectionnez la lumière Home Assistant déjà associée à cet appareil Govee.",
+      "govee_host": "Enter a private IPv4 address.",
+      "govee_light": "Enter a light entity ID.",
+      "govee_channel": "Choose an existing Hue area channel by its position (starting at 1).",
       "invalid_ip": "Adresse IPv4 invalide",
       "invalid_host": "Saisissez l’hôte du pont Hue.",
       "hue_unreachable": "Pont Hue inaccessible.",
@@ -178,17 +315,33 @@
       "registration_rejected": "L’enregistrement auprès du pont Hue a été refusé. Réessayez après avoir appuyé sur le bouton.",
       "malformed_registration_response": "Le pont Hue a renvoyé une réponse d’enregistrement invalide.",
       "invalid_generated_credentials": "Le pont Hue a refusé les nouveaux identifiants générés.",
-      "entertainment_api_initialization_failed": "Impossible d’initialiser l’API Hue Entertainment."
+      "entertainment_api_initialization_failed": "Impossible d’initialiser l’API Hue Entertainment.",
+      "tuya_local_lights": "Choisissez jusqu’à trois lampes couleur Tuya Local enregistrées."
+    },
+    "abort": {
+      "govee_no_channels": "Configurez d’abord une zone de loisirs Hue physique."
     }
   },
   "selector": {
+    "govee_action": {
+      "options": {
+        "scan": "Rechercher sur le réseau local",
+        "manual": "Saisir l’adresse IP",
+        "disable": "Désactiver la synchronisation"
+      }
+    },
     "output_backend": {
       "options": {
         "home_assistant": "Home Assistant / ZHA lights",
         "hue_bridge": "Philips Hue Bridge"
       }
     },
-    "input_mode": {"options": {"legacy_huestream": "Association Ambilight+Hue historique", "philips_jointspace": "API Ambilight Philips JointSpace"}},
+    "input_mode": {
+      "options": {
+        "legacy_huestream": "Association Ambilight+Hue historique",
+        "philips_jointspace": "API Ambilight Philips JointSpace"
+      }
+    },
     "http_mode": {
       "options": {
         "auto": "Automatique (recommandé)",
